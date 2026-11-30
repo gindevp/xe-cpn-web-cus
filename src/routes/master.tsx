@@ -631,7 +631,6 @@ function Page() {
           onClose={() => setDlg(null)}
           onSave={(code, name, extras) => {
             addOffice(code, name, extras);
-            toast.success("Đã thêm VP");
             setDlg(null);
           }}
         />

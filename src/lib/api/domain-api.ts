@@ -1681,8 +1681,21 @@ export type ItineraryDTO = {
 /** Timeout cho master công khai (QR / khách) — tránh treo «Đang tải» trên mạng di động. */
 const PUBLIC_MASTER_TIMEOUT_MS = 15_000;
 
-export async function fetchOffices() {
-  return apiRequest<OfficeDTO[]>("/api/offices?size=100", { auth: false, timeoutMs: PUBLIC_MASTER_TIMEOUT_MS });
+/**
+ * Danh sách VP.
+ * - forCustomer=true (mặc định): app/QR khách — chỉ VP active + Hiện cho khách chọn.
+ * - forCustomer=false: Master nội bộ — đủ VP đang hoạt động (kể cả ẩn khách).
+ */
+export async function fetchOffices(opts?: { forCustomer?: boolean }) {
+  const forCustomer = opts?.forCustomer !== false;
+  const q = new URLSearchParams({
+    forCustomer: String(forCustomer),
+    size: forCustomer ? "100" : "500",
+  });
+  return apiRequest<OfficeDTO[]>(`/api/offices?${q}`, {
+    auth: !forCustomer,
+    timeoutMs: forCustomer ? PUBLIC_MASTER_TIMEOUT_MS : undefined,
+  });
 }
 export async function fetchDrivers() {
   return apiRequest<DriverDTO[]>("/api/drivers?size=100");

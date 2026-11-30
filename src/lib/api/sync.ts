@@ -11,7 +11,7 @@ import { vnDayOffset } from "../vn-day-range";
 export async function syncMasterFromApi() {
   if (!isApiEnabled()) return;
   const [officesRaw, vehiclesRaw, driversRaw, routesRaw] = await Promise.all([
-    domain.fetchOffices(),
+    domain.fetchOffices({ forCustomer: false }),
     domain.fetchVehicles().catch(() => []),
     domain.fetchDrivers().catch(() => []),
     domain.fetchRoutes().catch(() => []),
@@ -375,7 +375,7 @@ export async function syncPublicOfficesFromApi() {
   // Mạng 4G/QR tại VP hay timeout lần đầu — thử lại trước khi báo lỗi.
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const officesRaw = await domain.fetchOffices();
+      const officesRaw = await domain.fetchOffices({ forCustomer: true });
       const offices = domain
         .asArray(officesRaw)
         .filter((o) => o.active !== false)

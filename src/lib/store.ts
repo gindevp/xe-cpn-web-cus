@@ -2127,11 +2127,19 @@ export const useStore = create<Store>()(
       },
 
       addOffice: (code, name, extras) => {
+        const normalized = code.trim().toUpperCase();
+        const dup = get().offices.find((o) => o.code.toUpperCase() === normalized);
+        if (dup) {
+          void import("sonner").then(({ toast }) =>
+            toast.error(`Mã VP đã tồn tại: ${dup.code}`),
+          );
+          return;
+        }
         set((st) => ({
           offices: [
             ...st.offices,
             {
-              code,
+              code: normalized,
               name,
               address: extras?.address,
               sourceId: extras?.sourceId,
@@ -2144,13 +2152,16 @@ export const useStore = create<Store>()(
         }));
         void (async () => {
           try {
-            const { isApiEnabled } = await import("./api/client");
-            if (!isApiEnabled() || !get().online) return;
-            const { apiRequest } = await import("./api/client");
+            const { isApiEnabled, apiRequest } = await import("./api/client");
+            if (!isApiEnabled() || !get().online) {
+              const { toast } = await import("sonner");
+              toast.success("Đã thêm VP (chưa đồng bộ máy chủ)");
+              return;
+            }
             await apiRequest("/api/offices", {
               method: "POST",
               body: {
-                code,
+                code: normalized,
                 name,
                 officeType: "BRANCH",
                 isHub: false,
@@ -2165,13 +2176,19 @@ export const useStore = create<Store>()(
             });
             const { syncMasterFromApi } = await import("./api/sync");
             await syncMasterFromApi();
+            const { toast } = await import("sonner");
+            toast.success("Đã thêm VP");
           } catch (e: any) {
             get().audit({
               action: "API_SYNC_FAIL",
               entityType: "office",
-              entityId: code,
+              entityId: normalized,
               detail: e?.message,
             });
+            const { toast } = await import("sonner");
+            toast.error(e?.message || "Không thêm được VP trên máy chủ");
+            const { syncMasterFromApi } = await import("./api/sync");
+            await syncMasterFromApi().catch(() => undefined);
           }
         })();
       },
@@ -2211,7 +2228,7 @@ export const useStore = create<Store>()(
           try {
             const { isApiEnabled, apiRequest } = await import("./api/client");
             if (!isApiEnabled() || !get().online) return;
-            const list = await apiRequest<any[]>("/api/offices?size=200");
+            const list = await apiRequest<any[]>("/api/offices?forCustomer=false&size=500");
             const row = (Array.isArray(list) ? list : []).find((o: any) =>
               current.id != null
                 ? o.id === current.id
@@ -2273,7 +2290,7 @@ export const useStore = create<Store>()(
           try {
             const { isApiEnabled, apiRequest } = await import("./api/client");
             if (!isApiEnabled() || !get().online) return;
-            const list = await apiRequest<any[]>("/api/offices");
+            const list = await apiRequest<any[]>("/api/offices?forCustomer=false&size=500");
             const row = (Array.isArray(list) ? list : []).find((o: any) =>
               current.id != null
                 ? o.id === current.id
