@@ -837,11 +837,26 @@ function WaiveDialog({
 
 const HISTORY_ACTION_LABEL: Record<string, string> = {
   RECEIPT_CREATE: "Tạo phiếu thu",
+  RECEIPT_CREATED: "Tạo phiếu thu",
   RECEIPT_CONFIRM: "Xác nhận thu",
+  RECEIPT_CONFIRM_ONEPAY: "Xác nhận thu (OnePay)",
   RECEIPT_UNCONFIRM: "Hoàn tác xác nhận",
   RECEIPT_DUE_WAIVE: "Hủy nộp",
+  RECEIPT_DUE_UNWAIVE: "Khôi phục nộp",
   RECEIPT_CANCEL: "Hủy phiếu thu",
+  RECEIPT_PROOF_APPEND: "Bổ sung ảnh chứng từ",
+  RECEIPT_TRANSFER_PROOF: "Gửi ảnh chuyển khoản",
+  RECEIPT_TRANSFER_PROOF_REPLACE: "Đổi ảnh chuyển khoản",
+  ONEPAY_ORDER_PAID: "OnePay thu hộ đơn",
+  ONEPAY_STAFF_REFUND: "OnePay hoàn tiền NV",
+  CANCEL_HANDBACK: "Hủy bàn giao / trả lại",
 };
+
+function historyActionLabel(action: string | null | undefined): string {
+  const key = (action ?? "").trim();
+  if (!key) return "—";
+  return HISTORY_ACTION_LABEL[key] ?? HISTORY_ACTION_LABEL[key.toUpperCase()] ?? key;
+}
 
 function todayVn(offsetDays = 0): string {
   return new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString("en-CA", {
@@ -925,7 +940,7 @@ function HistorySection({ reloadKey }: { reloadKey: number }) {
                           : ""
                       }`}
                     >
-                      {HISTORY_ACTION_LABEL[h.action] ?? h.action}
+                      {historyActionLabel(h.action)}
                     </td>
                     <td className="px-2 py-2 whitespace-nowrap">
                       {h.entityType === "ReceiptDue" && h.entityId ? (
