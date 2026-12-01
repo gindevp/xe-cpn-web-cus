@@ -1,7 +1,7 @@
 // Domain types, labels, and helpers. Master data comes from the API.
 
-// Chức danh đang dùng: AD, DH, KT. Các mã còn lại là dữ liệu cũ, giữ để đọc bản ghi lịch sử.
-export type Role = "KH" | "Q" | "BX" | "G" | "KT" | "TCN" | "DH" | "BL" | "AD";
+// Chức danh đang dùng: AD, DH, KT, DT. Các mã còn lại là dữ liệu cũ, giữ để đọc bản ghi lịch sử.
+export type Role = "KH" | "Q" | "BX" | "G" | "KT" | "TCN" | "DH" | "BL" | "AD" | "DT";
 
 export const ROLE_LABELS: Record<Role, string> = {
   KH: "Khách",
@@ -13,6 +13,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   DH: "Điều phối",
   BL: "Ban lãnh đạo",
   AD: "Admin",
+  DT: "Đối tác",
 };
 
 export type OrderStatus =

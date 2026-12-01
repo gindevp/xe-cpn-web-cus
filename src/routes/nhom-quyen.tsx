@@ -32,7 +32,7 @@ export const Route = createFileRoute("/nhom-quyen")({
   ),
 });
 
-const BASE_ROLES: Role[] = ["AD", "DH", "KT"];
+const BASE_ROLES: Role[] = ["AD", "DH", "KT", "DT"];
 
 const ROLE_ICON: Record<string, string> = {
   AD: "shield_person",

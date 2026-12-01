@@ -20,6 +20,7 @@ import { useStore, type UserRec } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { isApiEnabled } from "@/lib/api/client";
 import { listPermissionGroups, type PermissionGroup } from "@/lib/api/permission-api";
+import { fetchLinehaulAgencies, type LinehaulAgency } from "@/lib/api/linehaul-api";
 import { useEffect, useMemo, useState } from "react";
 import { usePagedRows } from "@/lib/use-paged-rows";
 import { TablePagination } from "@/components/TablePagination";
@@ -34,7 +35,14 @@ export const Route = createFileRoute("/tai-khoan")({
   ),
 });
 
-const ALL_ROLES: Role[] = ["AD", "DH", "KT"];
+const ALL_ROLES: Role[] = ["AD", "DH", "KT", "DT"];
+
+function isPartnerRole(role: string | undefined, roleGroup: string | undefined, groups: PermissionGroup[]) {
+  const code = (roleGroup || role || "").trim().toUpperCase();
+  if (code === "DT") return true;
+  const g = groups.find((x) => x.code === code);
+  return (g?.baseRoleCode ?? "").toUpperCase() === "DT" || (role ?? "").toUpperCase() === "DT";
+}
 
 function officeOfUser(u: UserRec, offices: OfficeRec[]): OfficeRec | undefined {
   if (u.office === "ALL") return undefined;
@@ -58,6 +66,7 @@ function Page() {
   const [editing, setEditing] = useState<UserRec | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [groups, setGroups] = useState<PermissionGroup[]>([]);
+  const [partners, setPartners] = useState<LinehaulAgency[]>([]);
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [removing, setRemoving] = useState<UserRec | null>(null);
@@ -66,6 +75,9 @@ function Page() {
     if (!isApiEnabled()) return;
     listPermissionGroups()
       .then(setGroups)
+      .catch(() => undefined);
+    fetchLinehaulAgencies(true)
+      .then(setPartners)
       .catch(() => undefined);
   }, []);
 
@@ -184,7 +196,7 @@ function Page() {
                   <th>Mã NV</th>
                   <th>Tên nhân viên</th>
                   <th>Nhóm quyền</th>
-                  <th>VP</th>
+                  <th>VP / Đối tác</th>
                   <th>Trạng thái</th>
                   <th className="r">Thao tác</th>
                 </tr>
@@ -209,27 +221,41 @@ function Page() {
                         (userRoleCode(u) || "—")}
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {u.office === "ALL"
-                        ? "Toàn hệ thống"
-                        : (() => {
-                            const o = officeOfUser(u, offices);
-                            const extra = (u.allowedOfficeIds ?? [])
-                              .map((id) => offices.find((x) => x.id === id))
-                              .filter((x): x is OfficeRec => !!x);
-                            return (
-                              <>
-                                {o ? officeSelectLabel(o) : u.office}
-                                {extra.length > 0 && (
-                                  <span
-                                    className="sub"
-                                    title={`Được chuyển sang: ${extra.map(officeSelectLabel).join(", ")}`}
-                                  >
-                                    +{extra.length} VP
-                                  </span>
-                                )}
-                              </>
-                            );
-                          })()}
+                      {u.partnerCode || isPartnerRole(u.role, u.roleGroup, groups) ? (
+                        <>
+                          Đối tác{" "}
+                          {partners.find((p) => p.code === u.partnerCode)?.name ??
+                            u.partnerCode ??
+                            "—"}
+                          {u.partnerCode ? (
+                            <span className="sub" title="Mã đối tác">
+                              {u.partnerCode}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : u.office === "ALL" ? (
+                        "Toàn hệ thống"
+                      ) : (
+                        (() => {
+                          const o = officeOfUser(u, offices);
+                          const extra = (u.allowedOfficeIds ?? [])
+                            .map((id) => offices.find((x) => x.id === id))
+                            .filter((x): x is OfficeRec => !!x);
+                          return (
+                            <>
+                              {o ? officeSelectLabel(o) : u.office}
+                              {extra.length > 0 && (
+                                <span
+                                  className="sub"
+                                  title={`Được chuyển sang: ${extra.map(officeSelectLabel).join(", ")}`}
+                                >
+                                  +{extra.length} VP
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()
+                      )}
                     </td>
                     <td>
                       <span className={u.active ? "tag ok" : "tag warn"}>
@@ -313,6 +339,7 @@ function Page() {
           isNew={isNew}
           offices={offices}
           groups={groups}
+          partners={partners}
           existing={users}
           onClose={() => setEditing(null)}
           onSave={(u) => {
@@ -332,6 +359,7 @@ function UserDialog({
   isNew,
   offices,
   groups,
+  partners,
   existing,
   onClose,
   onSave,
@@ -340,12 +368,14 @@ function UserDialog({
   isNew: boolean;
   offices: OfficeRec[];
   groups: PermissionGroup[];
+  partners: LinehaulAgency[];
   existing: UserRec[];
   onClose: () => void;
   onSave: (u: UserRec) => void;
 }) {
   const [f, setF] = useState(user);
   const [password, setPassword] = useState("");
+  const partnerAccount = isPartnerRole(f.role, f.roleGroup, groups);
 
   const submit = () => {
     if (!f.username) return toast.error("Nhập tài khoản");
@@ -357,10 +387,13 @@ function UserDialog({
       ? existing.find((x) => x.username !== f.username && x.staffCode?.toUpperCase() === code)
       : undefined;
     if (dup) return toast.error(`Mã nhân viên ${code} đã dùng cho tài khoản ${dup.username}`);
+    if (partnerAccount && !f.partnerCode?.trim()) {
+      return toast.error("Chọn đối tác cho tài khoản đối tác");
+    }
     // Chỉ gửi mật khẩu khi người dùng nhập mới — bỏ trống thì giữ mật khẩu hiện tại.
     const homeId = officeOfUser(f, offices)?.id;
     const extras =
-      f.office === "ALL"
+      partnerAccount || f.office === "ALL"
         ? []
         : (f.allowedOfficeIds ?? []).filter((id) => id != null && id !== homeId);
     const out = {
@@ -369,6 +402,9 @@ function UserDialog({
       displayName: f.displayName?.trim() || f.displayName,
       passwordHash: password ? btoa(password) : undefined,
       allowedOfficeIds: extras,
+      office: partnerAccount ? "ALL" : f.office,
+      officeId: partnerAccount ? undefined : f.officeId,
+      partnerCode: partnerAccount ? f.partnerCode?.trim().toUpperCase() : undefined,
     };
     onSave(out);
   };
@@ -419,10 +455,16 @@ function UserDialog({
             value={f.roleGroup ?? f.role}
             onValueChange={(v) => {
               const g = groups.find((x) => x.code === v);
+              const nextRole = ((g?.baseRoleCode as Role) ?? (v as Role) ?? f.role) as Role;
+              const nextPartner = isPartnerRole(nextRole, v, groups);
               setF({
                 ...f,
                 roleGroup: v,
-                role: (g?.baseRoleCode as Role) ?? (v as Role) ?? f.role,
+                role: nextRole,
+                office: nextPartner ? "ALL" : f.office,
+                officeId: nextPartner ? undefined : f.officeId,
+                allowedOfficeIds: nextPartner ? [] : f.allowedOfficeIds,
+                partnerCode: nextPartner ? f.partnerCode : undefined,
               });
             }}
             options={
@@ -446,47 +488,70 @@ function UserDialog({
             ]}
           />
         </F>
-        <div className="sm:col-span-2">
-          <F label="VP đang dùng">
-            <SearchableSelect
-              value={(() => {
-                if (f.office === "ALL") return "ALL";
-                return homeOffice ? officeOptionValue(homeOffice) : f.office;
-              })()}
-              onValueChange={(v) => {
-                if (v === "ALL") {
-                  setF({ ...f, office: "ALL", officeId: undefined, allowedOfficeIds: [] });
-                  return;
-                }
-                const o = findOfficeByToken(v, offices);
-                const nextHomeId = o?.id;
-                setF({
-                  ...f,
-                  office: o?.code ?? v,
-                  officeId: nextHomeId,
-                  allowedOfficeIds: (f.allowedOfficeIds ?? []).filter((id) => id !== nextHomeId),
-                });
-              }}
-              options={[
-                { value: "ALL", label: "Toàn hệ thống" },
-                ...offices.map(officeSelectOption),
-              ]}
-            />
-          </F>
-        </div>
-        {f.office !== "ALL" ? (
+        {partnerAccount ? (
           <div className="sm:col-span-2">
-            <AllowedOfficesField
-              offices={offices}
-              homeId={homeOffice?.id}
-              value={f.allowedOfficeIds ?? []}
-              onChange={(ids) => setF({ ...f, allowedOfficeIds: ids })}
-            />
+            <F label="Đối tác *">
+              <SearchableSelect
+                value={f.partnerCode ?? ""}
+                onValueChange={(v) => setF({ ...f, partnerCode: v, office: "ALL", officeId: undefined, allowedOfficeIds: [] })}
+                placeholder="Chọn đối tác…"
+                searchPlaceholder="Tìm đối tác…"
+                options={partners.map((p) => ({
+                  value: p.code,
+                  label: `${p.name} (${p.code})`,
+                  keywords: `${p.code} ${p.name}`,
+                }))}
+              />
+            </F>
+            <p className="lab muted" style={{ margin: "8px 0 0" }}>
+              Tài khoản đối tác chỉ xem vận đơn giao qua đối tác này (mọi VP). Không thao tác kho/thu tiền.
+            </p>
           </div>
         ) : (
-          <p className="lab muted sm:col-span-2" style={{ margin: 0 }}>
-            Tài khoản toàn hệ thống chọn VP xem ở đầu trang — không cần gán VP chuyển thêm.
-          </p>
+          <>
+            <div className="sm:col-span-2">
+              <F label="VP đang dùng">
+                <SearchableSelect
+                  value={(() => {
+                    if (f.office === "ALL") return "ALL";
+                    return homeOffice ? officeOptionValue(homeOffice) : f.office;
+                  })()}
+                  onValueChange={(v) => {
+                    if (v === "ALL") {
+                      setF({ ...f, office: "ALL", officeId: undefined, allowedOfficeIds: [] });
+                      return;
+                    }
+                    const o = findOfficeByToken(v, offices);
+                    const nextHomeId = o?.id;
+                    setF({
+                      ...f,
+                      office: o?.code ?? v,
+                      officeId: nextHomeId,
+                      allowedOfficeIds: (f.allowedOfficeIds ?? []).filter((id) => id !== nextHomeId),
+                    });
+                  }}
+                  options={[
+                    { value: "ALL", label: "Toàn hệ thống" },
+                    ...offices.map(officeSelectOption),
+                  ]}
+                />
+              </F>
+            </div>
+            {f.office !== "ALL" ? (
+              <div className="sm:col-span-2">
+                <AllowedOfficesField
+                  offices={offices}
+                  homeId={homeOffice?.id}
+                  value={f.allowedOfficeIds ?? []}
+                  onChange={(ids) => setF({ ...f, allowedOfficeIds: ids })}
+                />
+              </div>
+            ) : (
+              <p className="lab muted sm:col-span-2" style={{ margin: 0 }}>
+                Tài khoản toàn hệ thống chọn VP xem ở đầu trang — không cần gán VP chuyển thêm.
+              </p>
+            )}
+          </>
         )}
       </div>
       <M3ConfirmActions>

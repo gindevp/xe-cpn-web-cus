@@ -45,6 +45,8 @@ function LoginPage() {
         return "/danh-sach-phieu-thu";
       case "AD":
         return "/tai-khoan";
+      case "DT":
+        return "/van-don";
       default:
         return "/dashboard";
     }

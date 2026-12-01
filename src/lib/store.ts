@@ -179,6 +179,8 @@ export type UserRec = {
   displayName?: string;
   /** VP được chuyển sang ngoài VP đang dùng. */
   allowedOfficeIds?: number[];
+  /** Mã đối tác linehaul — bắt buộc với role DT. */
+  partnerCode?: string;
 };
 
 export type AuditLog = {
@@ -1574,6 +1576,7 @@ export const useStore = create<Store>()(
               staffCode: u.staffCode,
               displayName: u.displayName,
               allowedOfficeIds: u.allowedOfficeIds,
+              partnerCode: u.partnerCode,
             });
             if (!existing) {
               const { syncStaffFromApi } = await import("./api/sync");

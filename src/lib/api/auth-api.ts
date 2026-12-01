@@ -15,6 +15,8 @@ export type AccountDTO = {
   permissions?: Record<string, string>;
   officeId?: number | null;
   allowedOffices?: AllowedOffice[];
+  /** Mã đối tác khi đăng nhập tài khoản DT. */
+  partnerCode?: string | null;
 };
 
 export type AllowedOffice = { id: number; code: string; name: string };

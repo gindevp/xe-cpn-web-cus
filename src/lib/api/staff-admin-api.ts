@@ -14,6 +14,8 @@ export type StaffUserDTO = {
   displayName?: string | null;
   /** VP được chuyển sang ngoài VP đang dùng. Bỏ qua = giữ nguyên. */
   allowedOfficeIds?: number[] | null;
+  /** Mã đối tác linehaul — bắt buộc với role DT. */
+  partnerCode?: string | null;
 };
 
 export async function listStaffUsers() {
@@ -35,6 +37,7 @@ export async function upsertStaffUser(body: StaffUserDTO) {
       displayName: body.displayName?.trim() || undefined,
       // Luôn gửi mảng (kể cả []) để lúc tạo user cũng ghi được VP chuyển thêm.
       allowedOfficeIds: body.officeCode === "ALL" ? [] : (body.allowedOfficeIds ?? []),
+      partnerCode: body.partnerCode?.trim() || undefined,
     },
   });
 }

@@ -73,6 +73,10 @@ function IndexPage() {
       navigate({ to: "/tai-khoan", replace: true });
       return;
     }
+    if (session.role === "DT") {
+      navigate({ to: "/van-don", replace: true });
+      return;
+    }
     if (session.role === "TX" || session.role === "NV") {
       navigate({ to: "/tac-vu", replace: true });
       return;

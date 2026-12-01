@@ -74,6 +74,7 @@ export async function syncStaffFromApi() {
       staffCode: r.staffCode || undefined,
       displayName: r.displayName || undefined,
       allowedOfficeIds: r.allowedOfficeIds ?? [],
+      partnerCode: r.partnerCode || undefined,
     })),
   });
 }

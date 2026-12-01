@@ -54,7 +54,7 @@ type Perm = "Y" | "R" | "N";
 
 const MATRIX: Record<ScreenKey, Partial<Record<Role, Perm>>> = {
   dashboard: { BL: "R", DH: "Y", TCN: "Y", KT: "R", AD: "Y" },
-  "van-don": { Q: "Y", TCN: "Y", DH: "Y", KT: "R", BL: "R", BX: "R", G: "R", AD: "Y" },
+  "van-don": { Q: "Y", TCN: "Y", DH: "Y", KT: "R", BL: "R", BX: "R", G: "R", AD: "Y", DT: "R" },
   /** Mobile task home — entry only; cards still filtered per target screen */
   "tac-vu": { Q: "Y", BX: "Y", G: "Y", TCN: "Y", DH: "Y", KT: "Y", BL: "R", AD: "Y" },
 
