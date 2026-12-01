@@ -20,6 +20,7 @@ select option{background:#ffffff;color:#1a1b21}
 /* Mảng chọn lớn: xanh đậm dịu, tránh --primary sáng loá */
 .theme-dark :is(.total-box,.seg button.on,.pill.on,.side-link.on,.nav-item.on,.nav-head.on .nav-pill,.role-btn.on,.pg.on,.card.card-hi){background:#26386b;color:#dbe3ff}
 .theme-dark :is(.seg button.on,.pill.on) .count{background:#dbe3ff;color:#26386b}
+.theme-dark .pill.sm.on,.theme-dark .pill.sm.on:hover{background:#26386b;color:#dbe3ff}
 .theme-dark .role-btn.on .role-sub{color:#dbe3ff}
 /* Nút chính / công tắc */
 .theme-dark .btn:not(.tonal):not(.ghost):not(.text):not(.danger),
@@ -311,6 +312,8 @@ dc-import{display:contents}
 .mini-axis{display:flex;justify-content:space-between;font-size:11px;line-height:16px}
 .tbl.compact th,.tbl.compact td{padding-left:8px;padding-right:8px}
 .pill.sm{height:36px;padding:0 12px;background:var(--low)}
+/* .pill.sm đứng sau .pill.on nên ghi đè nền — chip chọn (vd. người nhận gần đây) bị chữ trắng trên nền sáng. */
+.pill.sm.on,.pill.sm.on:hover{background:var(--primary-container);color:var(--on-primary-container)}
 .pager-size{position:relative;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .pager-size .ms{pointer-events:none;flex:none;position:relative;z-index:0}
 .pager-size select{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;cursor:pointer;border:0;font:inherit;color-scheme:inherit}
