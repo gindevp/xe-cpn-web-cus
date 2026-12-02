@@ -1622,6 +1622,21 @@ export async function fetchGaponeTemplates(oaId?: string) {
   }>(`/api/integration-config/gapone/templates${q}`);
 }
 
+/** Đăng ký mẫu OTP đăng nhập lên GapOne; Zalo duyệt sau, trả templateId để điền vào cấu hình. */
+export async function createGaponeOtpTemplate(oaId?: string) {
+  return apiRequest<{
+    ok?: boolean;
+    gaponeError?: string;
+    message?: string;
+    oaId?: string;
+    templateId?: string;
+    templateName?: string;
+  }>("/api/integration-config/gapone/otp-template", {
+    method: "POST",
+    body: { oaId: oaId?.trim() || undefined },
+  });
+}
+
 export type GaponeZnsLog = {
   id: number;
   createdAt?: string;

@@ -153,6 +153,7 @@ export function ZaloZnsIntegration() {
   const [otpTestPhones, setOtpTestPhones] = useState(integrations.gaponeLoginOtpTestPhones ?? "");
   const [otpTestCode, setOtpTestCode] = useState(integrations.gaponeLoginOtpTestCode ?? "");
   const [savingOtp, setSavingOtp] = useState(false);
+  const [creatingOtpTpl, setCreatingOtpTpl] = useState(false);
 
   const today = new Date();
   const [logFrom, setLogFrom] = useState(dateInput(new Date(today.getTime() - 6 * 86400000)));
@@ -492,6 +493,32 @@ export function ZaloZnsIntegration() {
         setOas([]);
       } finally {
         setTesting(false);
+      }
+    })();
+  };
+
+  const createOtpTemplate = () => {
+    const from = oaId.trim() || integrations.gaponeOaId?.trim() || "";
+    if (!integrations.gaponeClientId || !integrations.gaponeClientSecretConfigured) {
+      return toast.error("Lưu Client ID / Secret trước");
+    }
+    if (!from) return toast.error("Chọn/lưu OA ID trước khi tạo mẫu");
+    setCreatingOtpTpl(true);
+    void (async () => {
+      try {
+        if (!isApiEnabled()) throw new Error("API chưa cấu hình");
+        const { createGaponeOtpTemplate } = await import("@/lib/api/finance-config-api");
+        const r = await createGaponeOtpTemplate(from);
+        if (r.ok === false || !r.templateId) {
+          toast.error(r.gaponeError || r.message || "Đăng ký mẫu OTP thất bại");
+          return;
+        }
+        setOtpTemplateId(r.templateId);
+        toast.success(`${r.message ?? "Đã đăng ký mẫu OTP"} · Mã mẫu ${r.templateId}`);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Đăng ký mẫu OTP thất bại");
+      } finally {
+        setCreatingOtpTpl(false);
       }
     })();
   };
@@ -881,7 +908,14 @@ export function ZaloZnsIntegration() {
           <Button type="button" variant="secondary" onClick={loadTemplates} disabled={loadingTpl}>
             {loadingTpl ? "Đang tải mẫu…" : "Tải mẫu ZNS"}
           </Button>
+          <Button type="button" variant="outline" onClick={createOtpTemplate} disabled={creatingOtpTpl}>
+            {creatingOtpTpl ? "Đang đăng ký…" : "Tạo mẫu OTP trên GapOne"}
+          </Button>
         </div>
+        <p className="text-[11px] text-muted-foreground">
+          Tạo mẫu gửi lên GapOne với nội dung OTP chuẩn, tên CPNLoginOTP. Zalo duyệt xong mới gửi được; khi đó
+          bấm Tải mẫu ZNS, Chọn mẫu, rồi Lưu cấu hình OTP và bật.
+        </p>
         {templates.length > 0 ? (
           <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
             {templates.map((t) => (
