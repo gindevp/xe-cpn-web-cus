@@ -35,13 +35,14 @@ export const Route = createFileRoute("/tai-khoan")({
   ),
 });
 
-const ALL_ROLES: Role[] = ["AD", "DH", "KT", "DT"];
+const ALL_ROLES: Role[] = ["AD", "DH", "KT", "DT", "LX"];
 
 function isPartnerRole(role: string | undefined, roleGroup: string | undefined, groups: PermissionGroup[]) {
   const code = (roleGroup || role || "").trim().toUpperCase();
-  if (code === "DT") return true;
+  if (code === "DT" || code === "LX") return true;
   const g = groups.find((x) => x.code === code);
-  return (g?.baseRoleCode ?? "").toUpperCase() === "DT" || (role ?? "").toUpperCase() === "DT";
+  const base = (g?.baseRoleCode ?? role ?? "").toUpperCase();
+  return base === "DT" || base === "LX";
 }
 
 function officeOfUser(u: UserRec, offices: OfficeRec[]): OfficeRec | undefined {
@@ -504,7 +505,7 @@ function UserDialog({
               />
             </F>
             <p className="lab muted" style={{ margin: "8px 0 0" }}>
-              Tài khoản đối tác chỉ xem vận đơn giao qua đối tác này (mọi VP). Không thao tác kho/thu tiền.
+              Đối tác chỉ xem vận đơn. Lái xe đối tác trên app thấy mọi đơn gắn tag Giao qua đối tác này và quét lên xe.
             </p>
           </div>
         ) : (

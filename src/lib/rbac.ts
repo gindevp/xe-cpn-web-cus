@@ -72,7 +72,7 @@ const MATRIX: Record<ScreenKey, Partial<Record<Role, Perm>>> = {
   "crm-sdt": { KT: "Y", DH: "R", BL: "R", AD: "Y" },
   "bao-cao-doanh-thu": { KT: "R", Q: "R", TCN: "R", DH: "R", BL: "R", AD: "Y" },
   "don-hoan": { Q: "Y", TCN: "Y", DH: "Y", G: "Y", BX: "Y", KT: "R", BL: "R", AD: "Y" },
-  "hang-cho-len-xe": { Q: "Y", TCN: "Y", DH: "Y", BX: "Y", AD: "Y" },
+  "hang-cho-len-xe": { Q: "Y", TCN: "Y", DH: "Y", BX: "Y", AD: "Y", LX: "Y" },
   "duyet-huy": { Q: "Y", TCN: "Y", DH: "Y", AD: "Y" },
   "hang-sap-ve": { Q: "Y", TCN: "Y", DH: "Y", BX: "R", BL: "R", AD: "Y" },
   "dieu-chinh": { TCN: "Y", DH: "Y", AD: "Y" },
