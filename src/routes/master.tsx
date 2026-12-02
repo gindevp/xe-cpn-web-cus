@@ -631,6 +631,11 @@ function Page() {
       {dlg === "vp" && (
         <VpDialog
           title="Thêm VP"
+          takenSourceIds={
+            new Set(
+              offices.map((o) => o.sourceId).filter((id): id is number => id != null),
+            )
+          }
           onClose={() => setDlg(null)}
           onSave={(code, name, extras) => {
             addOffice(code, name, extras);
@@ -817,15 +822,26 @@ function Table({
   );
 }
 
+/** ID công khai 5 số, tránh trùng các VP đang có. */
+function randomOfficeSourceId(taken: Set<number>): string {
+  for (let i = 0; i < 40; i++) {
+    const n = 10000 + Math.floor(Math.random() * 90000);
+    if (!taken.has(n)) return String(n);
+  }
+  return String(10000 + (Date.now() % 90000));
+}
+
 function VpDialog({
   title,
   initial,
+  takenSourceIds,
   saveLabel = "Thêm",
   onClose,
   onSave,
 }: {
   title: string;
   initial?: OfficeRec;
+  takenSourceIds?: Set<number>;
   saveLabel?: string;
   onClose: () => void;
   onSave: (
@@ -854,7 +870,9 @@ function VpDialog({
     initial?.longitude != null ? String(initial.longitude) : "",
   );
   const [sourceIdText, setSourceIdText] = useState(
-    initial?.sourceId != null ? String(initial.sourceId) : "",
+    initial?.sourceId != null
+      ? String(initial.sourceId)
+      : randomOfficeSourceId(takenSourceIds ?? new Set()),
   );
   const [pinning, setPinning] = useState(false);
   const [customerVisible, setCustomerVisible] = useState(initial?.customerVisible !== false);
@@ -894,11 +912,17 @@ function VpDialog({
               value={sourceIdText}
               disabled={idLocked}
               readOnly={idLocked}
+              placeholder="Tự sinh nếu để trống"
               onChange={(e) => {
                 if (idLocked) return;
                 setSourceIdText(e.target.value.replace(/[^\d]/g, ""));
               }}
             />
+            {!idLocked ? (
+              <p className="text-[11px] text-muted-foreground">
+                Không cần nhập — hệ thống đã gán số ngẫu nhiên. Xóa ô này vẫn được, máy chủ sẽ sinh số khác.
+              </p>
+            ) : null}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
