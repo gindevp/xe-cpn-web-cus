@@ -30,6 +30,8 @@ export type ScreenKey =
   | "doi-soat"
   | "pod-quay"
   | "giao-tan-nha"
+  | "bc-gio-xe"
+  | "cham-cong-app"
   | "day-ship"
   | "bao-cao-thu"
   | "bang-gia"
@@ -83,6 +85,8 @@ const MATRIX: Record<ScreenKey, Partial<Record<Role, Perm>>> = {
   "doi-soat": { BX: "Y", TCN: "Y", DH: "Y", BL: "R", AD: "Y" },
   "pod-quay": { Q: "Y", TCN: "Y", DH: "Y", BX: "Y", AD: "Y", LX: "Y" },
   "giao-tan-nha": { G: "Y", BX: "Y", TCN: "R", DH: "R", AD: "Y", LX: "Y" },
+  "bc-gio-xe": { Q: "Y", TCN: "Y", DH: "Y", BX: "Y", AD: "Y" },
+  "cham-cong-app": { Q: "Y", BX: "Y", G: "Y", KT: "Y", TCN: "Y", DH: "Y", BL: "Y", AD: "Y" },
   "day-ship": { Q: "Y", DH: "Y", AD: "Y" },
   "bao-cao-thu": { KT: "Y", Q: "R", TCN: "R", DH: "R", BL: "R", AD: "Y" },
   "bang-gia": { AD: "Y", TCN: "R", DH: "R", BL: "R" },
