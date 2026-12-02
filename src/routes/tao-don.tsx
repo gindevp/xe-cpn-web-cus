@@ -100,8 +100,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 export const Route = createFileRoute("/tao-don")({
   head: () => ({
     meta: [
-      { title: "Tạo đơn — X.E Việt Nam" },
-      { name: "description", content: "Khách tạo đơn hàng qua QR — X.E Việt Nam." },
+      { title: "Tạo đơn chuyển phát nhanh — X.E Việt Nam" },
+      { name: "description", content: "Khách tạo đơn chuyển phát nhanh qua QR tại X.E Việt Nam." },
     ],
   }),
   validateSearch: (search: Record<string, unknown>): { vp?: string } =>

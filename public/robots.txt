@@ -19,3 +19,5 @@ Disallow: /bang-gia
 Disallow: /master
 Disallow: /tai-khoan
 Disallow: /tich-hop
+
+Sitemap: https://cpn.xevietnam.com/sitemap.xml

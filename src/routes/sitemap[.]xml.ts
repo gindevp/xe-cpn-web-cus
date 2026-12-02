@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "";
+const BASE_URL = "https://cpn.xevietnam.com";
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
         const entries = [
+          { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/login", changefreq: "monthly", priority: "0.5" },
           { path: "/tao-don", changefreq: "weekly", priority: "0.9" },
           { path: "/tra-cuu", changefreq: "weekly", priority: "0.9" },

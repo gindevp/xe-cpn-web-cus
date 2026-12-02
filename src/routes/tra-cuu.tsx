@@ -18,8 +18,11 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/tra-cuu")({
   head: () => ({
     meta: [
-      { title: "Tra cứu đơn — X.E Việt Nam" },
-      { name: "description", content: "Tra cứu vận đơn X.E Việt Nam bằng mã và 4 số cuối SĐT." },
+      { title: "Tra cứu vận đơn chuyển phát nhanh — X.E Việt Nam" },
+      {
+        name: "description",
+        content: "Tra cứu vận đơn chuyển phát nhanh X.E Việt Nam bằng mã đơn và 4 số cuối SĐT người gửi hoặc người nhận.",
+      },
     ],
   }),
   component: TracuuPage,

@@ -12,16 +12,26 @@ import { CustomerLogin } from "@/components/customer/CustomerLogin";
 import { CustomerCrm } from "@/components/customer/CustomerCrm";
 import customerCrmCss from "@/styles/customer-crm.css?url";
 
+const SITE_URL = "https://cpn.xevietnam.com";
+const HOME_TITLE = "Chuyển phát nhanh X.E Việt Nam — Tạo đơn & tra cứu vận đơn";
+const HOME_DESCRIPTION =
+  "Chuyển phát nhanh X.E Việt Nam: tạo đơn gửi hàng và tra cứu vận đơn bằng mã đơn hoặc 4 số cuối SĐT người gửi/người nhận.";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "X.E Việt Nam" },
-      {
-        name: "description",
-        content: "X.E Việt Nam — tạo đơn và tra cứu vận đơn.",
-      },
+      { title: HOME_TITLE },
+      { name: "description", content: HOME_DESCRIPTION },
+      { property: "og:title", content: HOME_TITLE },
+      { property: "og:description", content: HOME_DESCRIPTION },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { name: "twitter:title", content: HOME_TITLE },
+      { name: "twitter:description", content: HOME_DESCRIPTION },
     ],
-    links: [{ rel: "stylesheet", href: customerCrmCss }],
+    links: [
+      { rel: "canonical", href: `${SITE_URL}/` },
+      { rel: "stylesheet", href: customerCrmCss },
+    ],
   }),
   component: IndexPage,
 });
