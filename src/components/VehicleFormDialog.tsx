@@ -75,26 +75,30 @@ export function VehicleFormDialog({
     return [...TAI_TRONG_OPTIONS, ...extra];
   }, [taiTrong]);
 
+  const isPartner = forcePartnerTruck === true || partnerTruck;
+
   const submit = async () => {
     const plate = normalizePlate(bks.trim());
     const drv = driverName.trim();
-    if (!plate) return toast.error("Nhập biển kiểm soát");
-    if (!isValidVnPlate(plate) && !isValidVnPlate(bks.trim())) {
-      return toast.error("Biển không đúng định dạng (vd 29H88524 hoặc 29H-885.24)");
+    if (!isPartner) {
+      if (!plate) return toast.error("Nhập biển kiểm soát");
+      if (!isValidVnPlate(plate) && !isValidVnPlate(bks.trim())) {
+        return toast.error("Biển không đúng định dạng (vd 29H88524 hoặc 29H-885.24)");
+      }
+      if (!drv) return toast.error("Nhập tên tài xế");
+      if (!taiTrong.trim()) return toast.error("Chọn tải trọng");
     }
-    if (!drv) return toast.error("Nhập tên tài xế");
-    if (!taiTrong.trim()) return toast.error("Chọn tải trọng");
 
-    const { vehicleType, capacity } = truckTypeFromTaiTrong(taiTrong.trim());
+    const sized = truckTypeFromTaiTrong(taiTrong.trim() || "0 tấn");
     const rec: VehicleRec = {
       ...initial,
-      bks: plate || bks.trim().toUpperCase(),
-      vehicleType,
-      capacity,
-      driverName: drv,
+      bks: isPartner ? (initial?.bks?.trim() || "") : plate || bks.trim().toUpperCase(),
+      vehicleType: isPartner && !taiTrong.trim() ? "Xe đối tác" : sized.vehicleType,
+      capacity: isPartner && !taiTrong.trim() ? (initial?.capacity ?? 0) : sized.capacity,
+      driverName: isPartner ? drv || undefined : drv,
       note: note.trim() || undefined,
       active,
-      partnerTruck: forcePartnerTruck ? true : partnerTruck,
+      partnerTruck: isPartner,
       volumeM3: undefined,
       officeCode: initial?.officeCode,
     };
@@ -117,6 +121,14 @@ export function VehicleFormDialog({
           <DialogTitle>{mode === "create" ? "Thêm xe tải" : "Sửa xe tải"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
+          {isPartner ? (
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              {initial?.bks
+                ? `Mã xe ${initial.bks}. Không cần biển số hay tài xế.`
+                : "Đánh dấu xe đối tác. Mã xe tự sinh khi lưu (XD0001, XD0002, …). Không cần biển số hay tài xế."}
+            </p>
+          ) : (
+            <>
           <div className="space-y-1.5">
             <Label>Biển kiểm soát *</Label>
             <Input
@@ -140,6 +152,9 @@ export function VehicleFormDialog({
               ))}
             </datalist>
           </div>
+            </>
+          )}
+          {!isPartner ? (
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Tải trọng *</Label>
             <select
@@ -155,6 +170,7 @@ export function VehicleFormDialog({
               ))}
             </select>
           </div>
+          ) : null}
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Ghi chú</Label>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tuỳ chọn" />

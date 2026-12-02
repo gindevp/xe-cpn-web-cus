@@ -455,7 +455,10 @@ function Page() {
                       <PickOne value={v.bks} picked={pickedXe} onChange={setPickedXe} />
                     ) : null}
                   </td>
-                  <td className="main">{v.bks}</td>
+                  <td className="main">
+                    {v.bks || "—"}
+                    {v.partnerTruck ? <span className="tag sm">Đối tác</span> : null}
+                  </td>
                   <td>{v.vehicleType ?? "Xe tải"}</td>
                   <td className="r">{v.capacity || "—"}</td>
                   <td>{v.driverName ?? "—"}</td>

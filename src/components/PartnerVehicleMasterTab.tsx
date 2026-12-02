@@ -15,20 +15,17 @@ import { toast } from "sonner";
 
 type Dlg = {
   id?: number;
-  bks: string;
+  code?: string;
+  plate?: string;
   partnerCode: string;
-  driverName: string;
-  driverPhone: string;
+  driverName?: string;
+  driverPhone?: string;
   tried: boolean;
 };
 
-function okPhone(x: string) {
-  return /^0\d{9}$/.test(x.replace(/\s/g, ""));
-}
-
-/** BKS hiển thị: biển số hoặc mã cũ (ký hiệu). */
-function vehicleBks(v: Pick<LinehaulPartnerVehicle, "plate" | "code">) {
-  return (v.plate || v.code || "").trim();
+/** Mã xe hiển thị: mã tự sinh, hoặc biển cũ nếu dữ liệu trước đây có biển. */
+function vehicleLabel(v: Pick<LinehaulPartnerVehicle, "plate" | "code">) {
+  return (v.code || v.plate || "").trim();
 }
 
 export function PartnerVehicleMasterTab({
@@ -68,20 +65,15 @@ export function PartnerVehicleMasterTab({
   const save = async () => {
     if (!dlg) return;
     setDlg({ ...dlg, tried: true });
-    const bks = dlg.bks.trim().toUpperCase();
-    if (!bks) return toast.error("Nhập BKS");
     if (!dlg.partnerCode.trim()) return toast.error("Chọn đối tác");
-    if (!dlg.driverName.trim()) return toast.error("Nhập họ tên lái xe");
-    if (!okPhone(dlg.driverPhone)) return toast.error("SĐT gồm 10 số, bắt đầu bằng 0");
     setBusy(true);
     try {
-      // Một trường BKS — ghi cả code lẫn plate để tương thích BE/gán chuyến.
       const body = {
-        code: bks,
-        plate: bks,
+        code: dlg.code ?? "",
+        plate: dlg.plate ?? "",
         partnerCode: dlg.partnerCode,
-        driverName: dlg.driverName,
-        driverPhone: dlg.driverPhone,
+        driverName: dlg.driverName ?? "",
+        driverPhone: dlg.driverPhone ?? "",
         appAccount: null,
       };
       if (dlg.id != null) {
@@ -114,7 +106,7 @@ export function PartnerVehicleMasterTab({
             <span className="count num">{rows.length}</span>
           </h2>
           <div className="lab muted">
-            Khai báo xe và lái xe của đối tác để gán đơn giao qua đối tác. X.E không quản lý lộ trình của xe.
+            Đánh dấu xe đối tác và chọn đối tác. Không cần biển số hay tài xế — mã xe tự sinh (DT0001, DT0002, …).
           </div>
         </div>
         {writable ? (
@@ -123,10 +115,7 @@ export function PartnerVehicleMasterTab({
             className="btn"
             onClick={() =>
               setDlg({
-                bks: "",
                 partnerCode: "",
-                driverName: "",
-                driverPhone: "",
                 tried: false,
               })
             }
@@ -148,16 +137,15 @@ export function PartnerVehicleMasterTab({
           <table className="tbl md-pt" style={{ ["--tbl-min" as string]: "720px" }}>
             <thead>
               <tr>
-                <th>BKS</th>
+                <th>Mã xe</th>
                 <th>Đối tác</th>
-                <th>Lái xe</th>
                 <th>Trạng thái</th>
                 <th className="r">Tác vụ</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((v) => {
-                const bks = vehicleBks(v) || "—";
+                const label = vehicleLabel(v) || "—";
                 return (
                   <tr key={v.id}>
                     <td>
@@ -165,14 +153,11 @@ export function PartnerVehicleMasterTab({
                         <span className="ms" aria-hidden="true">
                           airport_shuttle
                         </span>
-                        <b className="num">{bks}</b>
+                        <b className="num">{label}</b>
                       </span>
+                      {v.plate && v.plate !== v.code ? <span className="sub num">{v.plate}</span> : null}
                     </td>
                     <td>{v.partnerCode}</td>
-                    <td>
-                      <span style={{ fontWeight: 500 }}>{v.driverName}</span>
-                      <span className="sub num">{v.driverPhone}</span>
-                    </td>
                     <td>
                       <span className={`tag sm ${v.active ? "ok" : "warn"}`}>
                         {v.active ? "Đang hoạt động" : "Tạm dừng"}
@@ -183,7 +168,7 @@ export function PartnerVehicleMasterTab({
                         <input
                           className="switch"
                           type="checkbox"
-                          aria-label={`Bật xe ${bks}`}
+                          aria-label={`Bật xe ${label}`}
                           checked={v.active}
                           disabled={!writable}
                           onChange={(e) => {
@@ -199,15 +184,16 @@ export function PartnerVehicleMasterTab({
                             <button
                               type="button"
                               className="no"
-                              aria-label={`Sửa xe ${bks}`}
+                              aria-label={`Sửa xe ${label}`}
                               title="Sửa"
                               onClick={() =>
                                 setDlg({
                                   id: v.id,
-                                  bks: vehicleBks(v),
+                                  code: v.code,
+                                  plate: v.plate ?? "",
                                   partnerCode: v.partnerCode,
-                                  driverName: v.driverName,
-                                  driverPhone: v.driverPhone,
+                                  driverName: v.driverName ?? "",
+                                  driverPhone: v.driverPhone ?? "",
                                   tried: false,
                                 })
                               }
@@ -217,10 +203,10 @@ export function PartnerVehicleMasterTab({
                             <button
                               type="button"
                               className="no"
-                              aria-label={`Xoá xe ${bks}`}
+                              aria-label={`Xoá xe ${label}`}
                               title="Xoá"
                               onClick={async () => {
-                                if (!(await askConfirm(`Xoá xe ${bks}?`))) return;
+                                if (!(await askConfirm(`Xoá xe ${label}?`))) return;
                                 try {
                                   await deleteLinehaulPartnerVehicle(v.id);
                                   toast.success("Đã xoá");
@@ -251,20 +237,12 @@ export function PartnerVehicleMasterTab({
 
       {dlg ? (
         <M3Sheet open onOpenChange={(o) => !o && !busy && setDlg(null)} variant="confirm" className="md-dlg">
-          <M3SheetTitle>{dlg.id != null ? `Sửa xe ${dlg.bks || ""}` : "Thêm xe đối tác"}</M3SheetTitle>
-          <label className={`field cfg-field${dlg.tried && !dlg.bks.trim() ? " has-err" : ""}`} style={{ width: "100%" }}>
-            <span className="l">BKS *</span>
-            <span className="box input-box">
-              <input
-                className="num"
-                placeholder="VD: 37C-000.01 hoặc HTP-04"
-                value={dlg.bks}
-                onChange={(e) => setDlg({ ...dlg, bks: e.target.value.toUpperCase() })}
-                aria-label="BKS"
-              />
-            </span>
-            {dlg.tried && !dlg.bks.trim() ? <span className="err-msg">Nhập BKS</span> : null}
-          </label>
+          <M3SheetTitle>{dlg.id != null ? `Sửa xe ${dlg.code || ""}` : "Thêm xe đối tác"}</M3SheetTitle>
+          <p className="lab muted" style={{ margin: 0 }}>
+            {dlg.id != null
+              ? `Mã xe ${dlg.code || "—"}. Không cần biển số hay tài xế.`
+              : "Xe được đánh dấu là xe đối tác. Mã xe tự sinh khi lưu (DT0001, DT0002, …)."}
+          </p>
           <label className={`field cfg-field${dlg.tried && !dlg.partnerCode ? " has-err" : ""}`} style={{ width: "100%" }}>
             <span className="l">Đối tác *</span>
             <span className="box input-box sel-box">
@@ -286,39 +264,6 @@ export function PartnerVehicleMasterTab({
             </span>
             {dlg.tried && !dlg.partnerCode ? <span className="err-msg">Chọn đối tác</span> : null}
           </label>
-          <fieldset className="dc-bank" style={{ border: "none", margin: 0, padding: 0 }}>
-            <legend style={{ fontWeight: 600, marginBottom: 8 }}>Lái xe</legend>
-            <div className="md-two">
-              <label className={`field cfg-field${dlg.tried && !dlg.driverName.trim() ? " has-err" : ""}`}>
-                <span className="l">Họ tên *</span>
-                <span className="box input-box">
-                  <input
-                    placeholder="Nhập họ tên"
-                    value={dlg.driverName}
-                    onChange={(e) => setDlg({ ...dlg, driverName: e.target.value })}
-                    aria-label="Họ tên lái xe"
-                  />
-                </span>
-                {dlg.tried && !dlg.driverName.trim() ? <span className="err-msg">Nhập họ tên lái xe</span> : null}
-              </label>
-              <label className={`field cfg-field${dlg.tried && !okPhone(dlg.driverPhone) ? " has-err" : ""}`}>
-                <span className="l">SĐT *</span>
-                <span className="box input-box">
-                  <input
-                    className="num"
-                    inputMode="tel"
-                    placeholder="Nhập SĐT"
-                    value={dlg.driverPhone}
-                    onChange={(e) => setDlg({ ...dlg, driverPhone: e.target.value })}
-                    aria-label="SĐT lái xe"
-                  />
-                </span>
-                {dlg.tried && !okPhone(dlg.driverPhone) ? (
-                  <span className="err-msg">SĐT gồm 10 số, bắt đầu bằng 0</span>
-                ) : null}
-              </label>
-            </div>
-          </fieldset>
           <M3ConfirmActions>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => setDlg(null)}>
               Huỷ

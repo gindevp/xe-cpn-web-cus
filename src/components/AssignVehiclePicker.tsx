@@ -610,12 +610,11 @@ export function AssignVehiclePicker({
     const plate = truckBks.trim().toUpperCase();
     const drv = truckDriver.trim();
     const phone = truckPhone.replace(/\s/g, "");
-    if (!plate) return toast.error(partnerMode ? "Nhập BKS" : "Nhập biển kiểm soát");
-    if (!drv) return toast.error("Nhập tên tài xế");
-    if (partnerMode && !/^0\d{9}$/.test(phone)) {
-      return toast.error("SĐT lái xe gồm 10 số, bắt đầu bằng 0");
+    if (!partnerMode) {
+      if (!plate) return toast.error("Nhập biển kiểm soát");
+      if (!drv) return toast.error("Nhập tên tài xế");
+      if (!truckTaiTrong.trim()) return toast.error("Chọn tải trọng");
     }
-    if (!partnerMode && !truckTaiTrong.trim()) return toast.error("Chọn tải trọng");
     if (!isApiEnabled()) return toast.error("API chưa cấu hình");
 
     const { vehicleType, capacity } = truckTypeFromTaiTrong(
@@ -640,22 +639,20 @@ export function AssignVehiclePicker({
           toast.success("Đã cập nhật xe đối tác");
           setPickedPlate(plate);
         } else {
-          // Thêm vào Master xe đối tác — một trường BKS (code = plate).
           const partnerCode = (partnerCodeHint || "").trim().toUpperCase();
           if (!partnerCode) {
             toast.error("Không xác định được đối tác của đơn — thêm xe ở Master dữ liệu → Xe đối tác");
             return;
           }
           const created = await createLinehaulPartnerVehicle({
-            code: plate,
-            plate,
+            code: "",
             partnerCode,
             driverName: drv,
             driverPhone: phone,
             appAccount: null,
           });
           toast.success("Đã thêm xe đối tác");
-          const pickKey = (created.plate || created.code || plate).trim();
+          const pickKey = (created.code || created.plate || "").trim();
           await reloadTrucks();
           setPickedPlate(pickKey);
           setTruckDlgOpen(false);
@@ -1013,10 +1010,16 @@ export function AssignVehiclePicker({
         onSave={() => void saveTruckDlg()}
       >
         <div className="grid gap-3 sm:grid-cols-2">
+          {partnerMode ? (
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+              Xe được đánh dấu là xe đối tác. Không cần biển số hay tài xế — mã xe tự sinh khi lưu.
+            </p>
+          ) : (
+            <>
           <div className="space-y-1.5">
-            <Label className="text-xs">{partnerMode ? "BKS *" : "Biển kiểm soát"}</Label>
+            <Label className="text-xs">Biển kiểm soát</Label>
             <Input
-              placeholder={partnerMode ? "VD: 37C-000.01 hoặc HTP-04" : "Nhập BKS..."}
+              placeholder="Nhập BKS..."
               value={truckBks}
               onChange={(e) => setTruckBks(e.target.value.toUpperCase())}
             />
@@ -1036,20 +1039,8 @@ export function AssignVehiclePicker({
               ))}
             </datalist>
           </div>
-          {partnerMode ? (
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label className="text-xs">SĐT lái xe *</Label>
-              <Input
-                inputMode="tel"
-                placeholder="VD: 0901234567"
-                value={truckPhone}
-                onChange={(e) => setTruckPhone(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Không cần tài khoản app điều phối. Có thể khai báo thêm ở Master → Xe đối tác.
-              </p>
-            </div>
-          ) : null}
+            </>
+          )}
           {!partnerMode ? (
             <div className="space-y-1.5">
               <Label className="text-xs">Tải trọng</Label>

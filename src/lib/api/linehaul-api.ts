@@ -191,11 +191,11 @@ export async function fetchLinehaulPartnerVehicles(activeOnly = false) {
 }
 
 export async function createLinehaulPartnerVehicle(body: {
-  code: string;
+  code?: string;
   plate?: string;
   partnerCode: string;
-  driverName: string;
-  driverPhone: string;
+  driverName?: string;
+  driverPhone?: string;
   appAccount?: string | null;
   active?: boolean;
 }) {
@@ -203,11 +203,11 @@ export async function createLinehaulPartnerVehicle(body: {
   return apiRequest<LinehaulPartnerVehicle>(`/api/linehaul/partner-vehicles`, {
     method: "POST",
     body: {
-      code: body.code.trim().toUpperCase(),
+      code: (body.code ?? "").trim().toUpperCase(),
       plate: body.plate?.trim() || null,
       partnerCode: body.partnerCode.trim().toUpperCase(),
-      driverName: body.driverName.trim(),
-      driverPhone: body.driverPhone.trim(),
+      driverName: (body.driverName ?? "").trim(),
+      driverPhone: (body.driverPhone ?? "").trim(),
       appAccount: acc || null,
       active: body.active ?? true,
     },
@@ -217,11 +217,11 @@ export async function createLinehaulPartnerVehicle(body: {
 export async function updateLinehaulPartnerVehicle(
   id: number,
   body: {
-    code: string;
+    code?: string;
     plate?: string;
     partnerCode: string;
-    driverName: string;
-    driverPhone: string;
+    driverName?: string;
+    driverPhone?: string;
     appAccount?: string | null;
     active?: boolean;
   },
@@ -231,11 +231,11 @@ export async function updateLinehaulPartnerVehicle(
     method: "PUT",
     body: {
       id,
-      code: body.code.trim().toUpperCase(),
+      code: (body.code ?? "").trim().toUpperCase(),
       plate: body.plate?.trim() || null,
       partnerCode: body.partnerCode.trim().toUpperCase(),
-      driverName: body.driverName.trim(),
-      driverPhone: body.driverPhone.trim(),
+      driverName: (body.driverName ?? "").trim(),
+      driverPhone: (body.driverPhone ?? "").trim(),
       appAccount: acc || null,
       active: body.active ?? true,
     },
