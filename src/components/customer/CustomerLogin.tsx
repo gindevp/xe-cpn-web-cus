@@ -216,6 +216,9 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                 <Link to="/tao-don" className="btn-secondary">
                   Tạo đơn không cần đăng nhập
                 </Link>
+                <Link to="/tra-cuu" className="btn-secondary">
+                  <Search size={16} /> Tra cứu hành trình và xuất hóa đơn
+                </Link>
               </div>
             </form>
           )}
