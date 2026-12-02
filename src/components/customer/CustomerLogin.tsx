@@ -128,7 +128,7 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
         <div className="login-desktop-grid">
           <section className="login-hero">
             <p className="eyebrow" style={{ color: "#dae2ff" }}>
-              CHUYỂN PHÁT NHANH XE.VN
+              CHUYỂN PHÁT NHANH X.E VIỆT NAM
             </p>
             <div>
               <h2>Gửi hàng Hà Nội và các tỉnh, theo dõi đơn ngay trên web</h2>
@@ -155,7 +155,7 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                   <ArrowLeft size={18} strokeWidth={2} /> Quay lại
                 </button>
                 <div className="login-title-block">
-                  <h1>Đăng nhập bằng số điện thoại</h1>
+                  <h1>Chuyển phát nhanh X.E Việt Nam — Đăng nhập bằng số điện thoại</h1>
                   <p className="sub desktop-sub">Chúng tôi sẽ gửi mã xác minh gồm 6 chữ số qua tin nhắn tới số của bạn.</p>
                 </div>
                 {phoneField}
@@ -202,8 +202,8 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                   <Smartphone size={28} strokeWidth={1.8} />
                 </div>
                 <div className="login-title-block">
-                  <p className="eyebrow">CHUYỂN PHÁT NHANH XE.VN</p>
-                  <h1>Đăng nhập bằng số điện thoại</h1>
+                  <p className="eyebrow">CHUYỂN PHÁT NHANH X.E VIỆT NAM</p>
+                  <h1>Chuyển phát nhanh X.E Việt Nam — Đăng nhập bằng số điện thoại</h1>
                   <p className="sub">Chúng tôi sẽ gửi mã xác minh gồm 6 chữ số qua tin nhắn tới số của bạn.</p>
                 </div>
               </div>
