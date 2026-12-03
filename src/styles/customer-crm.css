@@ -71,6 +71,284 @@
 .kh-crm button,
 .kh-login button { cursor: pointer; }
 
+/* —— Entry (màn chọn hướng đầu tiên cho khách) —— */
+.kh-entry {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6fa;
+}
+.kh-entry-header {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 20px 8px;
+}
+.kh-entry-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kh-entry-logo {
+  display: block;
+  height: 22px;
+  width: auto;
+}
+.kh-entry-sep {
+  width: 1px;
+  height: 22px;
+  background: #d8dce8;
+  flex-shrink: 0;
+}
+.kh-entry-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.kh-entry-brand-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.kh-entry-brand-sub {
+  display: none;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+.kh-entry-main {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.kh-entry-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kh-entry-intro h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #151722;
+}
+.kh-entry-intro p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--on-surface-variant);
+}
+.kh-entry-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kh-entry-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(26, 27, 33, 0.06);
+  background: #ffffff;
+  color: var(--on-surface);
+  text-decoration: none;
+  text-align: left;
+  box-shadow: 0 2px 10px rgba(20, 27, 56, 0.04);
+  transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.kh-entry-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(20, 27, 56, 0.08);
+  border-color: rgba(39, 78, 161, 0.2);
+}
+.kh-entry-card.primary {
+  background: linear-gradient(155deg, #2d51a4 0%, #244491 100%);
+  border-color: transparent;
+  color: #ffffff;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(36, 68, 145, 0.22);
+}
+.kh-entry-card.primary:hover {
+  box-shadow: 0 12px 28px rgba(36, 68, 145, 0.3);
+}
+.kh-entry-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.kh-entry-ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #e9eeff;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.kh-entry-card.primary .kh-entry-ico {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.kh-entry-card-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kh-entry-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: inherit;
+}
+.kh-entry-card-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+.kh-entry-card.primary .kh-entry-card-head p {
+  color: rgba(255, 255, 255, 0.84);
+}
+.kh-entry-desc-desktop { display: none; }
+.kh-entry-desc-mobile { display: block; }
+.kh-entry-arrow-mobile {
+  flex-shrink: 0;
+  color: #4b5060;
+}
+.kh-entry-card.primary .kh-entry-arrow-mobile {
+  color: #ffffff;
+}
+.kh-entry-divider-mobile {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 14px 0 12px;
+}
+.kh-entry-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kh-entry-perks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: rgba(255, 255, 255, 0.94);
+}
+.kh-entry-cta {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.kh-entry-card.primary .kh-entry-cta {
+  color: #ffffff;
+}
+
+@media (min-width: 900px) {
+  .kh-entry {
+    background: #f4f5f9;
+  }
+  .kh-entry-header {
+    max-width: 1120px;
+    padding: 20px 32px;
+  }
+  .kh-entry-logo {
+    height: 26px;
+  }
+  .kh-entry-sep {
+    height: 28px;
+  }
+  .kh-entry-brand-text strong {
+    color: var(--on-surface);
+    font-size: 13.5px;
+  }
+  .kh-entry-brand-sub {
+    display: block;
+  }
+  .kh-entry-main {
+    max-width: 960px;
+    padding: 48px 24px 64px;
+    gap: 40px;
+  }
+  .kh-entry-intro {
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+  .kh-entry-intro h1 {
+    font-size: 36px;
+    line-height: 44px;
+  }
+  .kh-entry-intro p {
+    max-width: 480px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .kh-entry-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .kh-entry-card,
+  .kh-entry-card.primary {
+    padding: 28px 24px 24px;
+    border-radius: 20px;
+    min-height: 300px;
+  }
+  .kh-entry-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .kh-entry-card-head {
+    gap: 8px;
+  }
+  .kh-entry-card-head h2 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .kh-entry-card-head p {
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .kh-entry-desc-desktop { display: block; }
+  .kh-entry-desc-mobile { display: none; }
+  .kh-entry-arrow-mobile { display: none; }
+  .kh-entry-divider-mobile { display: none; }
+  .kh-entry-perks {
+    margin-top: 18px;
+    gap: 8px;
+  }
+  .kh-entry-perks li {
+    font-size: 13px;
+  }
+  .kh-entry-cta {
+    display: inline-flex;
+  }
+}
+
 /* —— Login —— */
 .kh-login {
   min-height: 100vh;

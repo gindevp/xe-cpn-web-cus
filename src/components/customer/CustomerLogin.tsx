@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import xeLogo from "@/assets/logo-xe.png";
-import { ArrowLeft, Loader2, MessageSquare, Package, Phone, Search, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, MessageSquare, Package, Phone, Search, Smartphone, User } from "lucide-react";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
   normalizeCustomerPhone,
@@ -10,7 +10,7 @@ import {
   type CustomerSession,
 } from "@/lib/api/customer-portal-api";
 
-type Step = "phone" | "otp";
+type Step = "choose" | "phone" | "otp";
 
 const OTP_LEN = 6;
 
@@ -31,9 +31,9 @@ function errorText(e: unknown) {
   return e instanceof Error && e.message ? e.message : "Không kết nối được máy chủ — thử lại sau";
 }
 
-/** Trang khách chưa đăng nhập — phone → OTP (Desktop.dc / Main.dc). */
+/** Trang khách chưa đăng nhập — chọn hướng → phone → OTP. */
 export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession) => void }) {
-  const [step, setStep] = useState<Step>("phone");
+  const [step, setStep] = useState<Step>("choose");
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -123,6 +123,99 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
       />
     ) : null;
 
+  if (step === "choose") {
+    return (
+      <div className="kh-login kh-entry">
+        <header className="kh-entry-header">
+          <div className="kh-entry-brand">
+            <img src={xeLogo} alt="X.E VIETNAM" className="kh-entry-logo" />
+            <span className="kh-entry-sep" aria-hidden />
+            <div className="kh-entry-brand-text">
+              <strong>Chuyển phát nhanh</strong>
+              <span className="kh-entry-brand-sub">Gửi hàng Hà Nội và các tỉnh</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="kh-entry-main">
+          <div className="kh-entry-intro">
+            <h1>Hôm nay bạn cần gì?</h1>
+            <p>Đăng nhập để dùng đầy đủ tính năng, hoặc tạo đơn và tra cứu ngay mà không cần tài khoản.</p>
+          </div>
+
+          <div className="kh-entry-grid">
+            <button type="button" className="kh-entry-card primary" onClick={() => setStep("phone")}>
+              <div className="kh-entry-card-top">
+                <span className="kh-entry-ico" aria-hidden>
+                  <User size={22} strokeWidth={1.8} />
+                </span>
+                <div className="kh-entry-card-head">
+                  <h2>Đăng nhập</h2>
+                  <p className="kh-entry-desc-desktop">Bằng số điện thoại, nhận mã xác minh qua tin nhắn.</p>
+                  <p className="kh-entry-desc-mobile">Bằng số điện thoại</p>
+                </div>
+                <ArrowRight size={20} strokeWidth={1.8} className="kh-entry-arrow-mobile" aria-hidden />
+              </div>
+
+              <div className="kh-entry-divider-mobile" aria-hidden />
+
+              <ul className="kh-entry-perks">
+                <li>
+                  <Check size={15} strokeWidth={2.2} aria-hidden /> Tạo đơn nhanh hơn
+                </li>
+                <li>
+                  <Check size={15} strokeWidth={2.2} aria-hidden /> Xem lại lịch sử gửi hàng
+                </li>
+              </ul>
+
+              <span className="kh-entry-cta">
+                Đăng nhập ngay <ArrowRight size={16} strokeWidth={2} aria-hidden />
+              </span>
+            </button>
+
+            <Link to="/tao-don" className="kh-entry-card">
+              <div className="kh-entry-card-top">
+                <span className="kh-entry-ico" aria-hidden>
+                  <Package size={22} strokeWidth={1.8} />
+                </span>
+                <div className="kh-entry-card-head">
+                  <h2>Tạo đơn nhanh</h2>
+                  <p className="kh-entry-desc-desktop">
+                    Gửi hàng ngay, không cần đăng nhập. Điền người nhận và thông tin hàng là xong.
+                  </p>
+                  <p className="kh-entry-desc-mobile">Gửi hàng ngay, không cần đăng nhập</p>
+                </div>
+                <ArrowRight size={20} strokeWidth={1.8} className="kh-entry-arrow-mobile" aria-hidden />
+              </div>
+
+              <span className="kh-entry-cta">
+                Tạo đơn <ArrowRight size={16} strokeWidth={2} aria-hidden />
+              </span>
+            </Link>
+
+            <Link to="/tra-cuu" className="kh-entry-card">
+              <div className="kh-entry-card-top">
+                <span className="kh-entry-ico" aria-hidden>
+                  <Search size={22} strokeWidth={1.8} />
+                </span>
+                <div className="kh-entry-card-head">
+                  <h2>Tra cứu đơn</h2>
+                  <p className="kh-entry-desc-desktop">Nhập mã vận đơn để xem hành trình và xuất hóa đơn.</p>
+                  <p className="kh-entry-desc-mobile">Xem hành trình và xuất hóa đơn</p>
+                </div>
+                <ArrowRight size={20} strokeWidth={1.8} className="kh-entry-arrow-mobile" aria-hidden />
+              </div>
+
+              <span className="kh-entry-cta">
+                Tra cứu <ArrowRight size={16} strokeWidth={2} aria-hidden />
+              </span>
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="kh-login">
       <div className="login-desktop">
@@ -152,7 +245,7 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
               otpEl
             ) : (
               <form onSubmit={submitPhone} noValidate className="login-phone-form">
-                <button type="button" className="text-back" onClick={() => window.history.back()}>
+                <button type="button" className="text-back" onClick={() => setStep("choose")}>
                   <ArrowLeft size={18} strokeWidth={2} /> Quay lại
                 </button>
                 <div className="login-title-block">
@@ -165,15 +258,6 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     Nhận mã xác minh
                   </button>
-                  <div className="divider">Hoặc</div>
-                  <div className="btn-row">
-                    <Link to="/tao-don" className="btn-secondary">
-                      Tạo đơn không cần đăng nhập
-                    </Link>
-                    <Link to="/tra-cuu" className="btn-secondary">
-                      <Search size={16} /> Tra cứu hành trình và xuất hóa đơn
-                    </Link>
-                  </div>
                 </div>
               </form>
             )}
@@ -188,7 +272,7 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
               <ArrowLeft size={24} />
             </button>
           ) : (
-            <button type="button" className="icon-back" aria-label="Quay lại" onClick={() => window.history.back()}>
+            <button type="button" className="icon-back" aria-label="Quay lại" onClick={() => setStep("choose")}>
               <ArrowLeft size={24} />
             </button>
           )}
@@ -200,7 +284,6 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
             <form onSubmit={submitPhone} noValidate className="login-phone-form mobile">
               <div className="flex flex-col gap-4">
                 <img src={xeLogo} alt="X.E Việt Nam" className="login-logo" />
-
                 <div className="login-title-block">
                   <p className="eyebrow">CHUYỂN PHÁT NHANH X.E VIỆT NAM</p>
                   <h1>Chuyển phát nhanh X.E Việt Nam — Đăng nhập bằng số điện thoại</h1>
@@ -213,12 +296,6 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Nhận mã xác minh
                 </button>
-                <Link to="/tao-don" className="btn-secondary">
-                  Tạo đơn không cần đăng nhập
-                </Link>
-                <Link to="/tra-cuu" className="btn-secondary">
-                  <Search size={16} /> Tra cứu hành trình và xuất hóa đơn
-                </Link>
               </div>
             </form>
           )}
