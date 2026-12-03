@@ -167,7 +167,20 @@ export function ZaloZnsIntegration() {
   const [logError, setLogError] = useState<string | null>(null);
   const [phoneInput, setPhoneInput] = useState("");
   const [logPhone, setLogPhone] = useState("");
+  const [templateInput, setTemplateInput] = useState("");
+  const [logTemplate, setLogTemplate] = useState("");
   const [exporting, setExporting] = useState(false);
+
+  /** Gợi ý mã mẫu cho bộ lọc nhật ký: mẫu đã tải + mẫu đang cấu hình (OTP, Auto Call). */
+  const templateOptions = useMemo(() => {
+    const m = new Map<string, string>();
+    templates.forEach((t) => m.set(t.templateId, t.name));
+    if (otpTemplateId.trim() && !m.has(otpTemplateId.trim()))
+      m.set(otpTemplateId.trim(), "Mẫu OTP đăng nhập (cấu hình)");
+    if (autoTemplateId.trim() && !m.has(autoTemplateId.trim()))
+      m.set(autoTemplateId.trim(), "Mẫu Auto Call (cấu hình)");
+    return m;
+  }, [templates, otpTemplateId, autoTemplateId]);
 
   const autoTemplate = useMemo(
     () => templates.find((t) => t.templateId === autoTemplateId),
@@ -196,6 +209,7 @@ export function ZaloZnsIntegration() {
           kind: logKind,
           result: logResult,
           phone: logPhone,
+          templateId: logTemplate,
           page: logPage,
           limit: logLimit,
         });
@@ -209,7 +223,7 @@ export function ZaloZnsIntegration() {
         setLoadingLogs(false);
       }
     })();
-  }, [logFrom, logTo, logKind, logResult, logPhone, logPage, logLimit]);
+  }, [logFrom, logTo, logKind, logResult, logPhone, logTemplate, logPage, logLimit]);
 
   useEffect(() => {
     if (!isApiEnabled()) return;
@@ -294,6 +308,13 @@ export function ZaloZnsIntegration() {
     setLogPage(1);
   };
 
+  const applyTemplateFilter = (v: string) => {
+    const t = v.trim();
+    if (t === logTemplate) return;
+    setLogTemplate(t);
+    setLogPage(1);
+  };
+
   const clearPhone = () => {
     setPhoneInput("");
     setLogPhone("");
@@ -313,6 +334,7 @@ export function ZaloZnsIntegration() {
           kind: logKind,
           result: logResult,
           phone: logPhone,
+          templateId: logTemplate,
           page: p,
           limit: EXPORT_PAGE_SIZE,
         });
@@ -1117,6 +1139,44 @@ export function ZaloZnsIntegration() {
           {logPhone ? (
             <Button type="button" variant="ghost" onClick={clearPhone} disabled={exporting}>
               Bỏ lọc
+            </Button>
+          ) : null}
+          <div className="min-w-64 flex-1 space-y-1.5">
+            <Label className="text-xs">Lọc theo mã mẫu (template ID)</Label>
+            <Input
+              value={templateInput}
+              list="zns-log-template-options"
+              inputMode="numeric"
+              onChange={(e) => {
+                const v = e.target.value;
+                setTemplateInput(v);
+                if (!v.trim() || templateOptions.has(v.trim())) applyTemplateFilter(v);
+              }}
+              onBlur={() => applyTemplateFilter(templateInput)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyTemplateFilter(templateInput);
+              }}
+              placeholder="Chọn hoặc nhập mã mẫu, vd 677034"
+            />
+            <datalist id="zns-log-template-options">
+              {Array.from(templateOptions.entries()).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </datalist>
+          </div>
+          {logTemplate ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setTemplateInput("");
+                applyTemplateFilter("");
+              }}
+              disabled={exporting}
+            >
+              Bỏ lọc mẫu
             </Button>
           ) : null}
         </div>

@@ -1661,6 +1661,7 @@ export async function fetchGaponeLogs(p: {
   kind?: string;
   result?: string;
   phone?: string;
+  templateId?: string;
   page?: number;
   limit?: number;
 }) {
