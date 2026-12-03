@@ -150,6 +150,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
   background: var(--surface);
@@ -174,8 +175,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 8px 16px 24px;
+  gap: 24px;
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .kh-login .login-icon {
   display: grid;
@@ -294,8 +295,8 @@
   gap: 28px;
 }
 .kh-login .login-actions { display: flex; flex-direction: column; gap: 12px; }
-.kh-login .login-actions.mobile-actions { gap: 8px; margin-top: auto; }
-.kh-login .login-phone-form.mobile { flex: 1; }
+.kh-login .login-actions.mobile-actions { gap: 8px; margin-top: 0; }
+.kh-login .login-phone-form.mobile { flex: 0 0 auto; gap: 20px; }
 .kh-login .otp-phone-row {
   display: flex;
   align-items: center;
