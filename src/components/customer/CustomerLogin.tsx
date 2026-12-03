@@ -166,11 +166,11 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
                   </button>
                   <div className="divider">Hoặc</div>
                   <div className="btn-row">
-                    <Link to="/tao-don" className="btn-ghost">
-                      Tạo đơn nhanh
+                    <Link to="/tao-don" className="btn-secondary">
+                      Tạo đơn không cần đăng nhập
                     </Link>
-                    <Link to="/tra-cuu" className="btn-ghost">
-                      Tra cứu đơn
+                    <Link to="/tra-cuu" className="btn-secondary">
+                      <Search size={16} /> Tra cứu hành trình và xuất hóa đơn
                     </Link>
                   </div>
                 </div>
