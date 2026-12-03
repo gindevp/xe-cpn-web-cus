@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import xeLogo from "@/assets/logo-xe.png";
 import { ArrowLeft, Loader2, MessageSquare, Package, Phone, Search, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
@@ -198,9 +199,8 @@ export function CustomerLogin({ onLoggedIn }: { onLoggedIn: (s: CustomerSession)
           ) : (
             <form onSubmit={submitPhone} noValidate className="login-phone-form mobile">
               <div className="flex flex-col gap-4">
-                <div className="login-icon">
-                  <Smartphone size={28} strokeWidth={1.8} />
-                </div>
+                <img src={xeLogo} alt="X.E Việt Nam" className="login-logo" />
+
                 <div className="login-title-block">
                   <p className="eyebrow">CHUYỂN PHÁT NHANH X.E VIỆT NAM</p>
                   <h1>Chuyển phát nhanh X.E Việt Nam — Đăng nhập bằng số điện thoại</h1>

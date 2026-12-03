@@ -178,6 +178,13 @@
   gap: 24px;
   padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
+.kh-login .login-logo {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 0;
+}
 .kh-login .login-icon {
   display: grid;
   place-items: center;
