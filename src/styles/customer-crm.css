@@ -298,6 +298,7 @@
 .kh-login .login-actions.mobile-actions { gap: 8px; margin-top: 0; }
 .kh-login .login-phone-form.mobile { flex: 0 0 auto; gap: 12px; }
 .kh-login .login-phone-form.mobile > .flex { margin-bottom: 8px; }
+.kh-login .login-phone-form.mobile .field-hint { display: none; }
 .kh-login .otp-phone-row {
   display: flex;
   align-items: center;
