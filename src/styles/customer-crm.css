@@ -211,6 +211,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: none; /* override staff .field { flex: 0 1 240px } — basis 240px kéo cao khối nhập trong form dọc */
+  min-width: 0;
 }
 .kh-login .field label {
   font-size: 14px;
