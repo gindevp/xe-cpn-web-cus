@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { isNativeWebView } from "@/lib/native-shell";
 import { getToken } from "@/lib/api/client";
@@ -32,6 +32,7 @@ function LoginPage() {
   const [tried, setTried] = useState(false);
   const [devicePending, setDevicePending] = useState(false);
   const [giveUpNative, setGiveUpNative] = useState(false);
+  const handledSubmitRef = useRef(false);
 
   useEffect(() => {
     if (!isNativeWebView()) return;
@@ -55,7 +56,7 @@ function LoginPage() {
   };
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || handledSubmitRef.current) return;
     if (session) {
       navigate({ to: isNativeWebView() ? "/tac-vu" : routeForRole(session.role), replace: true });
     }
@@ -74,9 +75,11 @@ function LoginPage() {
     setLoading(true);
     setError(null);
     setTried(true);
+    handledSubmitRef.current = true;
     try {
       const r = await login(username, password);
       if (!r.ok) {
+        handledSubmitRef.current = false;
         const msg = r.error || "Tài khoản hoặc mật khẩu không đúng.";
         if (/thiết bị|device|chờ duyệt|pending/i.test(msg)) {
           setDevicePending(true);
@@ -87,8 +90,10 @@ function LoginPage() {
         }
       } else {
         toast.success("Đăng nhập thành công");
-        navigate({ to: isNativeWebView() ? "/tac-vu" : routeForRole(r.role) });
+        navigate({ to: isNativeWebView() ? "/tac-vu" : routeForRole(r.role), replace: true });
       }
+    } catch {
+      handledSubmitRef.current = false;
     } finally {
       setLoading(false);
     }

@@ -766,16 +766,15 @@ export const useStore = create<Store>()(
             viewOffice: r.office === "ALL" ? assigned || get().viewOffice || "ALL" : assigned,
           });
           get().audit({ action: "LOGIN", entityType: "user", entityId: r.username, detail: "API" });
-          try {
-            await syncAllFromApi();
-          } catch (e: any) {
+          // Chạy đồng bộ ở nền — không chặn return của login() (tránh delay toast và giật redirect về màn mặc định).
+          void syncAllFromApi().catch((e: any) => {
             get().audit({
               action: "API_SYNC_FAIL",
               entityType: "session",
               entityId: r.username,
               detail: e?.message ?? "sync",
             });
-          }
+          });
           return { ok: true, role: r.role };
         }
         return { ok: false, error: "API chưa cấu hình" };
