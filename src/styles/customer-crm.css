@@ -399,8 +399,8 @@
 .kh-login .btn-primary:hover { filter: brightness(0.95); }
 .kh-login .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
 .kh-login .btn-secondary {
-  background: var(--surface-container-low);
-  color: var(--on-surface);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
   width: 100%;
   height: auto;
   min-height: 48px;
@@ -408,8 +408,11 @@
   white-space: normal;
   text-align: center;
   line-height: 1.35;
+  font-weight: 600;
   text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
+.kh-login .btn-secondary:hover { filter: brightness(0.97); }
 .kh-login .btn-ghost {
   height: 44px;
   background: var(--surface-container-low);
