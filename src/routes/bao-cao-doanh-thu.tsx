@@ -269,7 +269,17 @@ function Page() {
   const bars = useMemo(() => buildOfficeBars(offices, chartRows), [offices, chartRows]);
   const allTotal = bars.reduce((a, b) => a + b.total, 0);
 
-  const focusBar = focusOffice ? bars.find((b) => b.code === focusOffice) : null;
+  // VP được chọn nhưng chưa có doanh thu trong kỳ (không nằm trong `bars`): hiện 0, không rơi về tổng các VP.
+  const focusBar: OfficeBar | null = focusOffice
+    ? (bars.find((b) => b.code.toUpperCase() === focusOffice.toUpperCase()) ?? {
+        code: focusOffice,
+        name: offices.find((o) => o.code.toUpperCase() === focusOffice.toUpperCase())?.name || focusOffice,
+        total: 0,
+        orders: 0,
+      })
+    : null;
+  const sharePct = (v: number) => (allTotal > 0 ? v / allTotal : 0);
+  const focusRank = focusBar ? bars.findIndex((b) => b.code.toUpperCase() === focusBar.code.toUpperCase()) : -1;
   const focusRows = focusBar
     ? chartRows.filter((r) => (r.officeCode || "").toUpperCase() === focusBar.code.toUpperCase())
     : [];
@@ -412,7 +422,7 @@ function Page() {
           <div className="empty">
             <h3 className="group-title">Đang tải…</h3>
           </div>
-        ) : !bars.length ? (
+        ) : !bars.length && !focusBar ? (
           <div className="empty">
             <h3 className="group-title">Chưa có doanh thu theo văn phòng</h3>
           </div>
@@ -465,7 +475,7 @@ function Page() {
                   className="rev-donut"
                   viewBox="0 0 36 36"
                   role="img"
-                  aria-label={`Chiếm ${pctText(focusBar.total / allTotal)} doanh thu toàn hệ thống`}
+                  aria-label={`Chiếm ${pctText(sharePct(focusBar.total))} doanh thu toàn hệ thống`}
                 >
                   <circle className="donut-bg" cx="18" cy="18" r="15.5" pathLength={100} />
                   <circle
@@ -474,11 +484,11 @@ function Page() {
                     cy="18"
                     r="15.5"
                     pathLength={100}
-                    strokeDasharray={`${((focusBar.total / allTotal) * 100).toFixed(1)} 100`}
+                    strokeDasharray={`${(sharePct(focusBar.total) * 100).toFixed(1)} 100`}
                   />
                 </svg>
                 <div>
-                  <div className="rev-stat">{pctText(focusBar.total / allTotal)}</div>
+                  <div className="rev-stat">{pctText(sharePct(focusBar.total))}</div>
                   <div className="small muted">doanh thu toàn hệ thống</div>
                 </div>
               </div>
@@ -490,7 +500,7 @@ function Page() {
                   <div>
                     <div className="small muted">Xếp hạng</div>
                     <div className="rev-stat">
-                      {bars.findIndex((b) => b.code === focusBar.code) + 1}
+                      {focusRank >= 0 ? focusRank + 1 : "—"}
                       <span className="muted">/{bars.length}</span>
                     </div>
                   </div>
