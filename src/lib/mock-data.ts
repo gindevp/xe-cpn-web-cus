@@ -233,6 +233,8 @@ export type OfficeRec = {
   itineraryPoint?: string;
   /** Hiện trong danh sách chọn VP gửi / nhận của khách; false = ẩn. */
   customerVisible?: boolean;
+  /** Hiện trong danh sách chọn VP của điều phối / nhân viên; false = ẩn. */
+  dispatchVisible?: boolean;
 };
 
 let officeDirectory: OfficeRec[] = [];

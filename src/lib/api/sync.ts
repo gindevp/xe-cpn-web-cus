@@ -27,6 +27,7 @@ export async function syncMasterFromApi() {
     longitude: o.longitude != null ? Number(o.longitude) : undefined,
     itineraryPoint: o.itineraryPoint ?? undefined,
     customerVisible: o.customerVisible !== false,
+    dispatchVisible: o.dispatchVisible !== false,
   }));
   const vehicles = domain.asArray(vehiclesRaw).map((v) => ({
     id: v.id,
@@ -391,6 +392,7 @@ export async function syncPublicOfficesFromApi() {
           longitude: o.longitude != null ? Number(o.longitude) : undefined,
           itineraryPoint: o.itineraryPoint ?? undefined,
           customerVisible: o.customerVisible !== false,
+          dispatchVisible: o.dispatchVisible !== false,
         }));
       setOfficeDirectory(offices);
       useStore.setState({ offices });

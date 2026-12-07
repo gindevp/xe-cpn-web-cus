@@ -236,8 +236,18 @@ function Page() {
               ) : null}
             </div>
             <Table
-              minWidth={960}
-              headers={["ID", "Mã VP", "Tên VP", "Địa chỉ", "Điểm lộ trình", "Toạ độ", "Khách chọn", "Tác vụ"]}
+              minWidth={1080}
+              headers={[
+                "ID",
+                "Mã VP",
+                "Tên VP",
+                "Địa chỉ",
+                "Điểm lộ trình",
+                "Toạ độ",
+                "Khách chọn",
+                "Điều phối chọn",
+                "Tác vụ",
+              ]}
               rightLast
             >
               {listedOffices.map((o) => (
@@ -253,6 +263,7 @@ function Page() {
                       : "Chưa có"}
                   </td>
                   <td className="muted">{o.customerVisible === false ? "Ẩn" : "Hiện"}</td>
+                  <td className="muted">{o.dispatchVisible === false ? "Ẩn" : "Hiện"}</td>
                   <td>
                     <div className="act">
                       {o.id != null && isApiEnabled() ? (
@@ -854,6 +865,7 @@ function VpDialog({
       longitude?: number | null;
       itineraryPoint?: string;
       customerVisible?: boolean;
+      dispatchVisible?: boolean;
     },
   ) => void;
 }) {
@@ -876,6 +888,7 @@ function VpDialog({
   );
   const [pinning, setPinning] = useState(false);
   const [customerVisible, setCustomerVisible] = useState(initial?.customerVisible !== false);
+  const [dispatchVisible, setDispatchVisible] = useState(initial?.dispatchVisible !== false);
 
   /** Chọn địa chỉ (V1/V2 như tạo đơn) → geocode OSM → pin map. */
   const onAddressPicked = async (full: string) => {
@@ -1032,6 +1045,15 @@ function VpDialog({
             </span>
             <Switch checked={customerVisible} onCheckedChange={setCustomerVisible} />
           </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5">
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium">Hiện cho điều phối chọn</span>
+              <span className="block text-xs text-muted-foreground">
+                Tắt thì VP không có trong danh sách chọn văn phòng của điều phối / nhân viên.
+              </span>
+            </span>
+            <Switch checked={dispatchVisible} onCheckedChange={setDispatchVisible} />
+          </label>
         </div>
         <DialogFooter className="shrink-0 border-t px-6 py-4">
           <Button variant="outline" onClick={onClose}>
@@ -1068,12 +1090,14 @@ function VpDialog({
                 longitude?: number | null;
                 itineraryPoint?: string;
                 customerVisible?: boolean;
+                dispatchVisible?: boolean;
               } = {
                 address: address.trim(),
                 latitude: lat,
                 longitude: lng,
                 itineraryPoint: [itineraryPoint, secondaryPoint].filter(Boolean).join(","),
                 customerVisible,
+                dispatchVisible,
               };
               if (sourceIdText) extras.sourceId = Number(sourceIdText);
               onSave(code, name, extras);

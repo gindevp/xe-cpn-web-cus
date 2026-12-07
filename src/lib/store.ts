@@ -689,6 +689,7 @@ type Actions = {
       longitude?: number | null;
       itineraryPoint?: string;
       customerVisible?: boolean;
+      dispatchVisible?: boolean;
     },
   ) => void;
   updateOffice: (
@@ -702,6 +703,7 @@ type Actions = {
       longitude?: number | null;
       itineraryPoint?: string;
       customerVisible?: boolean;
+      dispatchVisible?: boolean;
     },
   ) => void;
   removeOffice: (current: OfficeRec) => void;
@@ -2149,6 +2151,7 @@ export const useStore = create<Store>()(
               longitude: extras?.longitude ?? undefined,
               itineraryPoint: extras?.itineraryPoint,
               customerVisible: extras?.customerVisible !== false,
+              dispatchVisible: extras?.dispatchVisible !== false,
             },
           ],
         }));
@@ -2174,6 +2177,7 @@ export const useStore = create<Store>()(
                 longitude: extras?.longitude ?? null,
                 itineraryPoint: extras?.itineraryPoint ?? null,
                 customerVisible: extras?.customerVisible !== false,
+                dispatchVisible: extras?.dispatchVisible !== false,
               },
             });
             const { syncMasterFromApi } = await import("./api/sync");
@@ -2222,6 +2226,8 @@ export const useStore = create<Store>()(
                     patch.itineraryPoint !== undefined ? patch.itineraryPoint : o.itineraryPoint,
                   customerVisible:
                     patch.customerVisible !== undefined ? patch.customerVisible : o.customerVisible,
+                  dispatchVisible:
+                    patch.dispatchVisible !== undefined ? patch.dispatchVisible : o.dispatchVisible,
                 }
               : o,
           ),
@@ -2260,6 +2266,8 @@ export const useStore = create<Store>()(
                     : (row.itineraryPoint ?? null),
                 customerVisible:
                   patch.customerVisible !== undefined ? patch.customerVisible : row.customerVisible !== false,
+                dispatchVisible:
+                  patch.dispatchVisible !== undefined ? patch.dispatchVisible : row.dispatchVisible !== false,
               },
             });
             const { syncMasterFromApi } = await import("./api/sync");

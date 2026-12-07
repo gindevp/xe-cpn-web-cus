@@ -1507,6 +1507,7 @@ export type OfficeDTO = {
   longitude?: number | null;
   itineraryPoint?: string | null;
   customerVisible?: boolean | null;
+  dispatchVisible?: boolean | null;
   active?: boolean;
 };
 export type VehicleDTO = {
