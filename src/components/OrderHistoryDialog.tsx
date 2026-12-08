@@ -703,14 +703,14 @@ export function OrderHistoryDialog({
     !!form?.homeDelivery &&
     !!o &&
     (doorChanged ||
-      (canAhaDoorPrice && useAhaDeliveryPrice && ahaBikeOk) ||
+      (canAhaDoorPrice && useAhaDeliveryPrice) ||
       ((o.deliveryFee ?? 0) <= 0 && form.address.trim().length > 0));
   const doorFeeRules = useStore((s) => s.doorFees);
   /** Phí GTN: bảng phụ phí × km Aha, hoặc total_price Aha khi tích «Áp giá Aha». */
   const previewDelivery = useMemo(() => {
     if (!editing || !form || !o) return null;
     if (!form.homeDelivery) return 0;
-    const ahaOn = canAhaDoorPrice && useAhaDeliveryPrice && ahaBikeOk;
+    const ahaOn = canAhaDoorPrice && useAhaDeliveryPrice;
     if (ahaOn) {
       if (doorQuote.price != null && doorQuote.price > 0) return Math.round(doorQuote.price);
       const existing = o.deliveryFee ?? 0;
@@ -738,13 +738,7 @@ export function OrderHistoryDialog({
     doorFeeRules,
     canAhaDoorPrice,
     useAhaDeliveryPrice,
-    ahaBikeOk,
   ]);
-
-  useEffect(() => {
-    if (ahaBikeOk) return;
-    if (useAhaDeliveryPrice) setUseAhaDeliveryPrice(false);
-  }, [ahaBikeOk, useAhaDeliveryPrice]);
 
   useEffect(() => {
     if (!editing || !form?.homeDelivery || !o || !needDoorQuote) {
@@ -1440,7 +1434,7 @@ export function OrderHistoryDialog({
                             className="lab"
                             title={
                               !ahaBikeOk
-                                ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`
+                                ? `Kiện vượt xe máy (max ${AHA_BIKE_MAX_KG} kg) — Aha tự ước VAN/TRUCK`
                                 : "Bỏ phụ phí GTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
                             }
                             style={{
@@ -1451,18 +1445,10 @@ export function OrderHistoryDialog({
                               cursor: "pointer",
                             }}
                           >
-                            Áp giá Aha
+                            Áp giá Aha{!ahaBikeOk ? " (xe lớn)" : ""}
                             <Switch
-                              checked={useAhaDeliveryPrice && ahaBikeOk}
-                              onCheckedChange={(v) => {
-                                if (v && !ahaBikeOk) {
-                                  toast.error(
-                                    `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`,
-                                  );
-                                  return;
-                                }
-                                setUseAhaDeliveryPrice(Boolean(v));
-                              }}
+                              checked={useAhaDeliveryPrice}
+                              onCheckedChange={(v) => setUseAhaDeliveryPrice(Boolean(v))}
                             />
                           </label>
                         ) : null}
@@ -1952,17 +1938,15 @@ export function OrderHistoryDialog({
                     ? "Nhập địa chỉ hoặc dán link Google Maps để hỏi giá Ahamove."
                     : doorQuote.loading
                       ? "Đang hỏi giá Ahamove…"
-                      : canAhaDoorPrice && useAhaDeliveryPrice && ahaBikeOk && doorQuote.price != null
-                        ? `Áp giá Aha · ${(doorQuote.price).toLocaleString("vi-VN")}đ${
+                      : canAhaDoorPrice && useAhaDeliveryPrice && doorQuote.price != null
+                        ? `Áp giá Aha${!ahaBikeOk ? " (xe lớn)" : ""} · ${(doorQuote.price).toLocaleString("vi-VN")}đ${
                             doorQuote.km != null ? ` · ${doorQuote.km.toFixed(2)} km` : ""
                           }`
-                        : !ahaBikeOk && doorQuote.km != null
-                          ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg) — bảng phụ phí · ${doorQuote.km.toFixed(2)} km`
-                          : doorQuote.km != null
-                            ? `Theo bảng phí tận nơi · ${doorQuote.km.toFixed(2)} km (khoảng cách Ahamove)`
-                            : doorQuote.error
-                              ? `${doorQuote.error} — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`
-                              : `Chưa ra km — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`}
+                        : doorQuote.km != null
+                          ? `Theo bảng phí tận nơi · ${doorQuote.km.toFixed(2)} km (khoảng cách Ahamove)`
+                          : doorQuote.error
+                            ? `${doorQuote.error} — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`
+                            : `Chưa ra km — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`}
                 </p>
               ) : null}
 

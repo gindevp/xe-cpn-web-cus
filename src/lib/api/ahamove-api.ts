@@ -15,6 +15,11 @@ export type AhamovePickupKmResult = {
   /** TIER_2..TIER_4 khi phí đã cộng hàng cồng kềnh theo kích thước/cân nặng của đơn. */
   bulkyTier?: string | null;
   tipUnits?: number | null;
+  /** false khi kiện vượt BIKE và đã/đang ước VAN|TRUCK. */
+  bikeOk?: boolean | null;
+  /** BIKE | VAN-500 | TRUCK-500 | … */
+  groupService?: string | null;
+  bikeHint?: string | null;
   services?: Array<{ id?: string; _id?: string; name?: string }>;
 };
 

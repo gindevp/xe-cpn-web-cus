@@ -71,6 +71,8 @@ export function HomeDeliveryMap({
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [voucherDiscount, setVoucherDiscount] = useState<number | null>(null);
   const [bulky, setBulky] = useState(false);
+  const [groupService, setGroupService] = useState<string | null>(null);
+  const [bikeHint, setBikeHint] = useState<string | null>(null);
   const onKmChangeRef = useRef(onKmChange);
   onKmChangeRef.current = onKmChange;
   const onFeeChangeRef = useRef(onFeeChange);
@@ -109,6 +111,9 @@ export function HomeDeliveryMap({
       setFeeBefore(null);
       setPromoCode(null);
       setVoucherDiscount(null);
+      setBulky(false);
+      setGroupService(null);
+      setBikeHint(null);
       emitKm(null);
       emitFee(null);
       return;
@@ -242,6 +247,8 @@ export function HomeDeliveryMap({
           setPromoCode(r.promoCode?.trim() || null);
           setVoucherDiscount(r.voucherDiscount != null ? Number(r.voucherDiscount) : null);
           setBulky(!!r.bulkyTier);
+          setGroupService(r.groupService?.trim() || null);
+          setBikeHint(r.bikeHint?.trim() || null);
           setKmError(null);
           setPinError(null);
           setStatusHint(pinReady ? null : "KM theo địa chỉ Ahamove (OSM không định vị được)");
@@ -341,9 +348,20 @@ export function HomeDeliveryMap({
               feeBefore={feeBefore}
               promoCode={promoCode}
               voucherDiscount={voucherDiscount}
-              hint={!pinReady ? "(theo địa chỉ Ahamove)" : serviceId ? `(${serviceId})` : null}
+              hint={
+                !pinReady
+                  ? "(theo địa chỉ Ahamove)"
+                  : groupService && groupService !== "BIKE"
+                    ? `(${groupService})`
+                    : serviceId
+                      ? `(${serviceId})`
+                      : null
+              }
               extra={
-                bulky ? <div className="text-xs text-muted-foreground">Đã cộng phụ phí cồng kềnh.</div> : null
+                <>
+                  {bulky ? <div className="text-xs text-muted-foreground">Đã cộng phụ phí cồng kềnh.</div> : null}
+                  {bikeHint ? <div className="text-xs text-muted-foreground">{bikeHint}</div> : null}
+                </>
               }
             />
           ) : (
