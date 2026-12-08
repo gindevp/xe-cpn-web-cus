@@ -74,7 +74,8 @@ export function HomeDeliveryMap({
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [voucherDiscount, setVoucherDiscount] = useState<number | null>(null);
   const [bulky, setBulky] = useState(false);
-  const [groupService, setGroupService] = useState<string | null>(null);
+  /** groupService Aha trả về sau estimate (có thể khác lựa chọn NV khi tự nâng VAN/TRUCK). */
+  const [estGroupService, setEstGroupService] = useState<string | null>(null);
   const [bikeHint, setBikeHint] = useState<string | null>(null);
   const onKmChangeRef = useRef(onKmChange);
   onKmChangeRef.current = onKmChange;
@@ -115,7 +116,7 @@ export function HomeDeliveryMap({
       setPromoCode(null);
       setVoucherDiscount(null);
       setBulky(false);
-      setGroupService(null);
+      setEstGroupService(null);
       setBikeHint(null);
       emitKm(null);
       emitFee(null);
@@ -251,7 +252,7 @@ export function HomeDeliveryMap({
           setPromoCode(r.promoCode?.trim() || null);
           setVoucherDiscount(r.voucherDiscount != null ? Number(r.voucherDiscount) : null);
           setBulky(!!r.bulkyTier);
-          setGroupService(r.groupService?.trim() || null);
+          setEstGroupService(r.groupService?.trim() || null);
           setBikeHint(r.bikeHint?.trim() || null);
           setKmError(null);
           setPinError(null);
@@ -356,8 +357,8 @@ export function HomeDeliveryMap({
               hint={
                 !pinReady
                   ? "(theo địa chỉ Ahamove)"
-                  : groupService && groupService !== "BIKE"
-                    ? `(${groupService})`
+                  : estGroupService && estGroupService !== "BIKE"
+                    ? `(${estGroupService})`
                     : serviceId
                       ? `(${serviceId})`
                       : null
