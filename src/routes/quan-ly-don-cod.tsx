@@ -273,7 +273,7 @@ function Page() {
       "Hoàn phí COD",
       "Ngày tạo COD",
       "Ngày thu COD khách",
-      "Ngày ĐP nộp COD",
+      "Ngày ĐP nộp (CK OnePay)",
       "Ngân hàng",
       "Số TK",
       "Chủ TK",

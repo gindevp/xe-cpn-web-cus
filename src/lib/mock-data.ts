@@ -666,7 +666,7 @@ export type Order = {
   codCreatedAt?: string;
   /** Lúc thu COD từ khách đầu nhận (POD / giao thành công). */
   codCollectedAt?: string;
-  /** Lúc điều phối nộp tiền COD vào phiếu thu. */
+  /** Lúc OnePay nhận CK phiếu thu phần giao/COD (điều phối nộp). */
   codReceiptAt?: string;
   codExportedAt?: string;
   /** Tài khoản / họ tên người bấm "Xác nhận đã xử lý" COD. */
