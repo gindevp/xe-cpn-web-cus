@@ -284,6 +284,11 @@ const TABS: { key: Stage; label: string; hint: string; action?: string; next?: S
 /** Bàn giao shipper từng đơn qua popup Gán Shipper — không thao tác hàng loạt. */
 const HANDOVER_TABS = new Set<Stage>(["DEST_WH_IN"]);
 
+/** Chỉ đơn LTN/GTN mới cần gán/bàn giao shipper tận nơi. */
+function orderNeedsShipperAssign(o: { homeDelivery?: boolean; homePickup?: boolean }) {
+  return Boolean(o.homeDelivery || o.homePickup);
+}
+
 /** Tab phía VP nhận (kho giao / đang giao / fail). Còn lại = phía VP gửi. */
 const DEST_PIPELINE_TABS = new Set<Stage>(["DEST_WH_IN", "DELIVERING", "FAILED", "REDELIVER_WAIT"]);
 
@@ -1524,7 +1529,13 @@ function Page() {
     if (tab === "DELIVERING") return deliver(codes);
     if (tab === "FAILED") return redeliverIn(codes);
     if (HANDOVER_TABS.has(tab)) {
-      if (codes.length === 1) setShipperCode(codes[0]);
+      if (codes.length !== 1) return;
+      const o = orders.find((x) => x.code === codes[0]);
+      if (!o || !orderNeedsShipperAssign(o)) {
+        toast.error("Chỉ bàn giao shipper cho đơn lấy tận nơi hoặc giao tận nơi");
+        return;
+      }
+      setShipperCode(codes[0]);
       return;
     }
     if (activeTab.next) move(codes, activeTab.next, activeTab.label + " → " + activeTab.action);
@@ -2325,7 +2336,8 @@ function Page() {
                           <div className="act">
                             {activeTab.action &&
                             !(tab === "WH_IN" && !canAssignOnWeb) &&
-                            !(tab === "DELIVERING" && ahamovePodBlocked(r, session?.role)) ? (
+                            !(tab === "DELIVERING" && ahamovePodBlocked(r, session?.role)) &&
+                            !(HANDOVER_TABS.has(tab) && !orderNeedsShipperAssign(r)) ? (
                               <button
                                 type="button"
                                 className="ok"

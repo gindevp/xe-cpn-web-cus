@@ -309,6 +309,7 @@ function Page() {
                             }
                             canDeliver={r.status === "AT_DEST"}
                             homeDelivery={!!r.homeDelivery}
+                            homePickup={!!r.homePickup}
                             onAssignShipper={() => setShipperOrder(r)}
                             onDeliver={() => setDeliverOrder(r)}
                             onCancel={async () => {
@@ -366,6 +367,7 @@ function RowActions({
   canCancel,
   canDeliver,
   homeDelivery,
+  homePickup,
   onAssignShipper,
   onDeliver,
   onCancel,
@@ -375,15 +377,19 @@ function RowActions({
   canCancel: boolean;
   canDeliver: boolean;
   homeDelivery: boolean;
+  homePickup: boolean;
   onAssignShipper: () => void;
   onDeliver: () => void;
   onCancel: () => void;
 }) {
+  const canAssignShipper = canDeliver && (homeDelivery || homePickup);
   return (
     <RowActionsMenu title="Tác vụ đơn" contentClassName="w-52">
-      <DropdownMenuItem disabled={!canDeliver} onClick={onAssignShipper}>
-        <UserPlus className="mr-2 h-4 w-4" /> Gán shipper
-      </DropdownMenuItem>
+      {homeDelivery || homePickup ? (
+        <DropdownMenuItem disabled={!canAssignShipper} onClick={onAssignShipper}>
+          <UserPlus className="mr-2 h-4 w-4" /> Gán shipper
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem disabled={!canDeliver} onClick={onDeliver}>
         <CheckCircle2 className="mr-2 h-4 w-4" /> Giao hàng
       </DropdownMenuItem>
