@@ -55,7 +55,6 @@ import {
   calcOrderDiscountDetail,
   validateDiscountCodeInput,
   normalizeDiscountCode,
-  VAGUE_DOOR_FEE,
   sumPackageChargeKg,
   computeGoodsLineFare,
   hasRoutePricing,
@@ -179,9 +178,7 @@ const vndShort = (n?: number | null) => `${Math.round(Number(n ?? 0)).toLocaleSt
 const fieldSelectClass =
   "h-12 rounded-xl border-0 bg-[#E9EEF5] px-3 text-base shadow-none hover:bg-[#E1E8F2] focus-visible:ring-1 focus-visible:ring-primary";
 const officePickerClass = "min-h-12 rounded-xl bg-[#E9EEF5] px-3 py-2 hover:bg-[#E1E8F2]";
-/** Ahamove không ra điểm lấy cụ thể thì ghi nhận mức này. */
-const VAGUE_PICKUP_FEE = VAGUE_DOOR_FEE;
-
+/** Khách/QR: chỉ tính phí khi Ahamove ra được km — không khoán 50k. */
 async function quoteGuestPickup(
   office: OfficeRec | null | undefined,
   address: string,
@@ -189,7 +186,7 @@ async function quoteGuestPickup(
 ): Promise<{ fee: number; km: number | null }> {
   const addr = address.trim();
   if (!addr || office?.latitude == null || office?.longitude == null) {
-    return { fee: VAGUE_PICKUP_FEE, km: null };
+    return { fee: 0, km: null };
   }
   try {
     const { estimatePickupKm } = await import("@/lib/api/ahamove-api");
@@ -200,16 +197,13 @@ async function quoteGuestPickup(
       pinAddress: addr,
     });
     const km = r.distanceKm != null ? Number(r.distanceKm) : NaN;
-    if (!Number.isFinite(km) || km <= 0) return { fee: VAGUE_PICKUP_FEE, km: null };
+    if (!Number.isFinite(km) || km <= 0) return { fee: 0, km: null };
     const fee = calcHomeDoorFees({ chargeKg: weightKg || 1, homePickup: true, pickupKm: km }).pickupFee;
-    return fee > 0 ? { fee, km } : { fee: VAGUE_PICKUP_FEE, km: null };
+    return { fee: fee > 0 ? fee : 0, km };
   } catch {
-    return { fee: VAGUE_PICKUP_FEE, km: null };
+    return { fee: 0, km: null };
   }
 }
-
-/** Ahamove không ra điểm giao cụ thể thì ghi nhận mức này. */
-const VAGUE_DELIVERY_FEE = VAGUE_DOOR_FEE;
 
 async function quoteGuestDelivery(
   office: OfficeRec | null | undefined,
@@ -218,7 +212,7 @@ async function quoteGuestDelivery(
 ): Promise<{ fee: number; km: number | null }> {
   const addr = address.trim();
   if (!addr || office?.latitude == null || office?.longitude == null) {
-    return { fee: VAGUE_DELIVERY_FEE, km: null };
+    return { fee: 0, km: null };
   }
   try {
     const { estimatePickupKm } = await import("@/lib/api/ahamove-api");
@@ -229,11 +223,11 @@ async function quoteGuestDelivery(
       pinAddress: addr,
     });
     const km = r.distanceKm != null ? Number(r.distanceKm) : NaN;
-    if (!Number.isFinite(km) || km <= 0) return { fee: VAGUE_DELIVERY_FEE, km: null };
+    if (!Number.isFinite(km) || km <= 0) return { fee: 0, km: null };
     const fee = calcHomeDoorFees({ chargeKg: weightKg || 1, homeDelivery: true, deliveryKm: km }).deliveryFee;
-    return fee > 0 ? { fee, km } : { fee: VAGUE_DELIVERY_FEE, km: null };
+    return { fee: fee > 0 ? fee : 0, km };
   } catch {
-    return { fee: VAGUE_DELIVERY_FEE, km: null };
+    return { fee: 0, km: null };
   }
 }
 
@@ -939,6 +933,10 @@ export function PublicOrderForm({
         quotedPickupKm = q.km;
         setPickupFee(q.fee);
         setPickupKm(q.km);
+        if (q.km == null || !(q.km > 0) || !(q.fee > 0)) {
+          toast.error("Nhập địa chỉ lấy hàng cụ thể (số nhà, đường) để Ahamove tính cước — không khoán 50.000đ");
+          return;
+        }
       }
       let quotedDelivery = deliveryFeeVal;
       let quotedDeliveryKm = deliveryKm;
@@ -948,6 +946,10 @@ export function PublicOrderForm({
         quotedDeliveryKm = q.km;
         setDeliveryFee(q.fee);
         setDeliveryKm(q.km);
+        if (q.km == null || !(q.km > 0) || !(q.fee > 0)) {
+          toast.error("Nhập địa chỉ giao hàng cụ thể (số nhà, đường) để Ahamove tính cước — không khoán 50.000đ");
+          return;
+        }
       }
       const grossFare =
         goodsFare + (homePickup ? quotedPickup : 0) + (homeDelivery ? quotedDelivery : 0) + codFee + declaredFee;
@@ -1204,13 +1206,13 @@ export function PublicOrderForm({
       codAmount > 0 ? ` · Chưa gồm ${vndShort(codAmount)} COD thu hộ từ người nhận` : " · Không thu hộ COD"
     }`;
     const doorHint = (quoting: boolean, km: number | null, addr: string, what: string) =>
-      `Chỉ cần số nhà và đường.${
+      `Chỉ cần số nhà và đường (địa chỉ cụ thể để Ahamove tính km).${
         quoting
           ? " Đang hỏi Ahamove…"
           : km != null
             ? ` Ahamove tính được ${km.toFixed(1)} km.`
             : addr.trim()
-              ? ` Ahamove chưa xác định được điểm ${what} — cước ${what} hàng 50.000đ.`
+              ? ` Ahamove chưa xác định được điểm ${what} — hãy nhập lại địa chỉ cụ thể hơn (không khoán 50.000đ).`
               : ""
       }`;
     const applyRecentRoute = (r: RecentRoute) => {
@@ -1798,7 +1800,7 @@ export function PublicOrderForm({
                             : pickupKm != null
                               ? ` Ahamove tính được ${pickupKm.toFixed(1)} km.`
                               : pickupAddr.trim()
-                                ? " Ahamove chưa xác định được điểm lấy — cước lấy hàng 50.000đ."
+                                ? " Ahamove chưa xác định được điểm lấy — nhập địa chỉ cụ thể hơn (không khoán 50.000đ)."
                                 : ""}
                         </p>
                       </div>
@@ -1868,7 +1870,7 @@ export function PublicOrderForm({
                             : deliveryKm != null
                               ? ` Ahamove tính được ${deliveryKm.toFixed(1)} km.`
                               : deliverAddr.trim()
-                                ? " Ahamove chưa xác định được điểm giao — cước giao hàng 50.000đ."
+                                ? " Ahamove chưa xác định được điểm giao — nhập địa chỉ cụ thể hơn (không khoán 50.000đ)."
                                 : ""}
                         </p>
                       </div>
