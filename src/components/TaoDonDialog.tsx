@@ -6,6 +6,7 @@ import { M3Confirm } from "@/components/m3/M3Confirm";
 import { AddressPicker } from "@/components/AddressPicker";
 import { TransitHubNotice } from "@/components/TransitHubNotice";
 import { HomeDeliveryMap } from "@/components/HomeDeliveryMap";
+import { AHA_BIKE_MAX_KG, packagesFitAhaBike } from "@/lib/api/ahamove-api";
 import { toast } from "sonner";
 import { useStore, type OrderX } from "@/lib/store";
 
@@ -540,6 +541,18 @@ export function TaoDonDialog({
       name: it.name ?? "",
     })),
   );
+  /** Kiện gửi estimate Aha — xét từng kiện (max 80kg / 90×70×90). */
+  const ahaEstimatePackages = useMemo(
+    () =>
+      items.map((it) => ({
+        weightKg: Number(it.weight) || 0,
+        lengthCm: Number(it.dai) || 0,
+        widthCm: Number(it.rong) || 0,
+        heightCm: Number(it.cao) || 0,
+      })),
+    [items],
+  );
+  const ahaBikeOk = useMemo(() => packagesFitAhaBike(ahaEstimatePackages), [ahaEstimatePackages]);
   // Payment
   const [orderNote, setOrderNote] = useState(initial?.orderNote ?? "");
   const [codAmount, setCodAmount] = useState(initial?.codAmount ?? 0);
@@ -1245,8 +1258,8 @@ export function TaoDonDialog({
   // Tích «Áp giá Aha» (DH/AD): bỏ phụ phí, lấy total_price Ahamove ước tính — áp dụng cả tạo và sửa đơn.
   // Đơn đối tác: giá đã gồm GTN → deliveryFee = 0.
   useEffect(() => {
-    const ahaPickupOn = canAhaDoorPrice && useAhaPickupPrice && homePickup;
-    const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && !isLinehaulDest;
+    const ahaPickupOn = canAhaDoorPrice && useAhaPickupPrice && homePickup && ahaBikeOk;
+    const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && !isLinehaulDest && ahaBikeOk;
     // Sửa đơn (partyLocked): chỉ cho phép đổi phí khi đang áp giá Aha.
     if (partyLocked && !ahaPickupOn && !ahaDeliveryOn) return;
 
@@ -1337,9 +1350,16 @@ export function TaoDonDialog({
     canAhaDoorPrice,
     useAhaPickupPrice,
     useAhaDeliveryPrice,
+    ahaBikeOk,
     ahaPickupFee,
     ahaDeliveryFee,
   ]);
+
+  useEffect(() => {
+    if (ahaBikeOk) return;
+    if (useAhaPickupPrice) setUseAhaPickupPrice(false);
+    if (useAhaDeliveryPrice) setUseAhaDeliveryPrice(false);
+  }, [ahaBikeOk, useAhaPickupPrice, useAhaDeliveryPrice]);
 
   useEffect(() => {
     if (!homePickup || !pickupAddr.trim()) setPickupKm(null);
@@ -2279,13 +2299,26 @@ export function TaoDonDialog({
                     <span>Lấy tận nơi</span>
                   </label>
                   {canAhaDoorPrice ? (
-                    <label className="toggle" title="Bỏ phụ phí LTN — dùng phí Ahamove ước tính (tạo/sửa đơn)">
+                    <label
+                      className="toggle"
+                      title={
+                        !ahaBikeOk
+                          ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện) — dùng phụ phí CPN`
+                          : "Bỏ phụ phí LTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
+                      }
+                    >
                       <input
                         className="switch"
                         type="checkbox"
-                        checked={useAhaPickupPrice}
-                        disabled={!homePickup}
-                        onChange={(e) => setUseAhaPickupPrice(e.target.checked)}
+                        checked={useAhaPickupPrice && ahaBikeOk}
+                        disabled={!homePickup || !ahaBikeOk}
+                        onChange={(e) => {
+                          if (!ahaBikeOk) {
+                            toast.error(`Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện)`);
+                            return;
+                          }
+                          setUseAhaPickupPrice(e.target.checked);
+                        }}
                       />
                       <span>Áp giá Aha</span>
                     </label>
@@ -2315,7 +2348,8 @@ export function TaoDonDialog({
                       officeAddress={findOfficeByToken(fromOffice, offices)?.address}
                       onKmChange={setPickupKm}
                       onFeeChange={setAhaPickupFee}
-                      showFee={useAhaPickupPrice}
+                      showFee={useAhaPickupPrice && ahaBikeOk}
+                      packages={ahaEstimatePackages}
                     />
                   </div>
                 ) : null}
@@ -2478,13 +2512,26 @@ export function TaoDonDialog({
                         <span>Giao tận nơi</span>
                       </label>
                       {canAhaDoorPrice ? (
-                        <label className="toggle" title="Bỏ phụ phí GTN — dùng phí Ahamove ước tính (tạo/sửa đơn)">
+                        <label
+                          className="toggle"
+                          title={
+                            !ahaBikeOk
+                              ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện) — dùng phụ phí CPN`
+                              : "Bỏ phụ phí GTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
+                          }
+                        >
                           <input
                             className="switch"
                             type="checkbox"
-                            checked={useAhaDeliveryPrice}
-                            disabled={!homeDeliver}
-                            onChange={(e) => setUseAhaDeliveryPrice(e.target.checked)}
+                            checked={useAhaDeliveryPrice && ahaBikeOk}
+                            disabled={!homeDeliver || !ahaBikeOk}
+                            onChange={(e) => {
+                              if (!ahaBikeOk) {
+                                toast.error(`Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện)`);
+                                return;
+                              }
+                              setUseAhaDeliveryPrice(e.target.checked);
+                            }}
                           />
                           <span>Áp giá Aha</span>
                         </label>
@@ -2514,7 +2561,8 @@ export function TaoDonDialog({
                           officeAddress={findOfficeByToken(toOffice, offices)?.address}
                           onKmChange={setDeliverKm}
                           onFeeChange={setAhaDeliveryFee}
-                          showFee={useAhaDeliveryPrice}
+                          showFee={useAhaDeliveryPrice && ahaBikeOk}
+                          packages={ahaEstimatePackages}
                         />
                       </div>
                     ) : null}
@@ -2811,7 +2859,7 @@ export function TaoDonDialog({
                         <FeeLine label="Cước hàng" value={goodsFare} />
                         <FeeLine
                           label={
-                            canAhaDoorPrice && useAhaPickupPrice && homePickup
+                            canAhaDoorPrice && useAhaPickupPrice && homePickup && ahaBikeOk
                               ? "Cước lấy tận nơi (giá Aha)"
                               : "Cước lấy hàng tận nơi"
                           }
@@ -2819,7 +2867,7 @@ export function TaoDonDialog({
                         />
                         <FeeLine
                           label={
-                            canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver
+                            canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && ahaBikeOk
                               ? "Cước giao tận nơi (giá Aha)"
                               : "Cước giao hàng tận nơi"
                           }

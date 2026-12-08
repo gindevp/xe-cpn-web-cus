@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { OfficeLocationMap } from "@/components/OfficeLocationMap";
 import { geoGeocodeAddress } from "@/lib/api/geo-api";
-import { estimatePickupKm } from "@/lib/api/ahamove-api";
+import { estimatePickupKm, type AhamoveEstimatePackage } from "@/lib/api/ahamove-api";
 import { AhamoveFeeEstimateSummary } from "@/components/AhamoveFeeEstimateSummary";
 import { isApiEnabled } from "@/lib/api/client";
 
@@ -22,6 +22,7 @@ export function HomeDeliveryMap({
   onPinChange,
   showFee = false,
   orderCode,
+  packages,
   fixedPin = null,
   bulkyTier,
   tipUnits = 0,
@@ -44,6 +45,8 @@ export function HomeDeliveryMap({
   showFee?: boolean;
   /** Truyền mã đơn để phí ước tính gồm kích thước và cân nặng. */
   orderCode?: string;
+  /** Kiện form tạo đơn — gửi kèm estimate để tính BULKY / chặn vượt BIKE. */
+  packages?: AhamoveEstimatePackage[];
   /** GPS đã lấy từ link Google Maps trong popup địa chỉ — không geocode lại dòng chi tiết. */
   fixedPin?: { lat: number; lng: number } | null;
   /** "" = tiêu chuẩn. Có giá trị thì phí ước tính theo phụ phí NV chọn. */
@@ -216,6 +219,7 @@ export function HomeDeliveryMap({
         ...(pinReady ? { pinLat: lat!, pinLng: lng! } : {}),
         pinAddress: addr || undefined,
         orderCode,
+        ...(packages?.length ? { packages } : {}),
         ...(bulkyTier !== undefined ? { bulkyTier } : {}),
         tipUnits,
       })
@@ -264,7 +268,23 @@ export function HomeDeliveryMap({
     return () => {
       if (kmTimer.current) clearTimeout(kmTimer.current);
     };
-  }, [enabled, officeReady, officeLat, officeLng, officeAddress, pinReady, pinning, lat, lng, address, label, orderCode, bulkyTier, tipUnits]);
+  }, [
+    enabled,
+    officeReady,
+    officeLat,
+    officeLng,
+    officeAddress,
+    pinReady,
+    pinning,
+    lat,
+    lng,
+    address,
+    label,
+    orderCode,
+    packages,
+    bulkyTier,
+    tipUnits,
+  ]);
 
   function toastKey(key: string, message: string, kind: "error" | "success" = "error") {
     if (lastToastKey.current === key) return;

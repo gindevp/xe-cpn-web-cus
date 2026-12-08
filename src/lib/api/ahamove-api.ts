@@ -18,6 +18,13 @@ export type AhamovePickupKmResult = {
   services?: Array<{ id?: string; _id?: string; name?: string }>;
 };
 
+export type AhamoveEstimatePackage = {
+  weightKg?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+};
+
 export async function estimatePickupKm(body: {
   officeLat: number;
   officeLng: number;
@@ -28,6 +35,8 @@ export async function estimatePickupKm(body: {
   pinAddress?: string;
   /** Có mã đơn thì ước tính kèm kích thước và cân nặng của đơn. */
   orderCode?: string;
+  /** Form tạo đơn: gửi kiện để Aha tính BULKY / chặn vượt BIKE (không cần mã đơn). */
+  packages?: AhamoveEstimatePackage[];
   /** "" = tiêu chuẩn. TIER_2/3/4 = phụ phí NV chọn. Bỏ trống field = tự xét theo kiện. */
   bulkyTier?: string;
   /** Số suất tip, 0–6. Mỗi suất 5.000đ, cộng vào phí đối tác. */
@@ -37,6 +46,30 @@ export async function estimatePickupKm(body: {
     method: "POST",
     body,
   });
+}
+
+/** Max BIKE (TIER_4) — đồng bộ AhamoveCargo.BOX. */
+export const AHA_BIKE_MAX_KG = 80;
+export const AHA_BIKE_MAX_SIDES_CM = [90, 70, 90] as const;
+
+/** true nếu mọi kiện vừa xe máy Aha (xét từng kiện, không cộng tổng). */
+export function packagesFitAhaBike(
+  packages: Array<{ weightKg?: number; dai?: number; rong?: number; cao?: number; lengthCm?: number; widthCm?: number; heightCm?: number }>,
+): boolean {
+  if (!packages.length) return true;
+  for (const p of packages) {
+    const w = Number(p.weightKg) || 0;
+    if (w > AHA_BIKE_MAX_KG + 0.001) return false;
+    const sides = [Number(p.lengthCm ?? p.dai) || 0, Number(p.widthCm ?? p.rong) || 0, Number(p.heightCm ?? p.cao) || 0]
+      .filter((x) => x > 0)
+      .sort((a, b) => b - a);
+    if (sides.length === 3) {
+      if (sides[0] > AHA_BIKE_MAX_SIDES_CM[0] + 0.001) return false;
+      if (sides[1] > AHA_BIKE_MAX_SIDES_CM[1] + 0.001) return false;
+      if (sides[2] > AHA_BIKE_MAX_SIDES_CM[2] + 0.001) return false;
+    }
+  }
+  return true;
 }
 
 export async function estimateGrab(body: {
