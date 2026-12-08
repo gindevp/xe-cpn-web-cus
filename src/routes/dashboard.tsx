@@ -24,6 +24,7 @@ import {
   formatDateTime,
   officeName,
   orderReceiverOffice,
+  orderRouteLabel,
   receiverOfficeName,
   isAutoException,
   isOtherGoodsGroup,
@@ -271,9 +272,12 @@ const ORDER_EXPORT_FIELDS: ExportField[] = [
   },
   {
     key: "route",
-    label: "Tuyến",
-    hint: "Lộ trình / tuyến vận chuyển của đơn (tên lộ trình, không có thì lấy nhánh tuyến).",
-    get: (o) => (o.itinerary || o.route || "").trim(),
+    label: "Lộ trình",
+    hint: "Lộ trình đơn hàng (tên lộ trình; không có thì tuyến / VP gửi → VP nhận).",
+    get: (o) => {
+      const label = (o.itinerary || o.route || "").trim();
+      return label || orderRouteLabel(o);
+    },
   },
   {
     key: "tripDepart",
@@ -1392,6 +1396,7 @@ function DashboardPage() {
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
                   <th className="py-2 pr-2 font-medium">Mã đơn</th>
+                  <th className="py-2 pr-2 font-medium">Lộ trình</th>
                   <th className="py-2 pr-2 font-medium">Loại</th>
                   <th className="py-2 pr-2 font-medium">Giờ sự kiện</th>
                   <th className="py-2 pr-2 font-medium">Trạng thái</th>
@@ -1406,6 +1411,9 @@ function DashboardPage() {
                   <tr key={`${r.kind}-${r.order.code}-${r.at}`} className="border-b last:border-0">
                     <td className="py-2 pr-2">
                       <OrderCodeLink code={r.order.code} />
+                    </td>
+                    <td className="py-2 pr-2 whitespace-nowrap text-xs">
+                      {(r.order.itinerary || r.order.route || "").trim() || orderRouteLabel(r.order)}
                     </td>
                     <td className="py-2 pr-2 whitespace-nowrap text-xs">
                       {r.kind === "gui" ? "Đơn gửi" : "Đơn nhận"}
