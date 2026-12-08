@@ -26,6 +26,7 @@ export function HomeDeliveryMap({
   fixedPin = null,
   bulkyTier,
   tipUnits = 0,
+  groupService,
 }: {
   enabled: boolean;
   address: string;
@@ -53,6 +54,8 @@ export function HomeDeliveryMap({
   bulkyTier?: string;
   /** Số suất tip gửi kèm ước tính phí. */
   tipUnits?: number;
+  /** BIKE / VAN-500 / TRUCK-* ; bỏ trống = tự chọn. */
+  groupService?: string;
 }) {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
@@ -227,6 +230,7 @@ export function HomeDeliveryMap({
         ...(packages?.length ? { packages } : {}),
         ...(bulkyTier !== undefined ? { bulkyTier } : {}),
         tipUnits,
+        ...(groupService ? { groupService } : {}),
       })
         .then((r) => {
           const km = r.distanceKm != null ? Number(r.distanceKm) : null;
@@ -291,6 +295,7 @@ export function HomeDeliveryMap({
     packages,
     bulkyTier,
     tipUnits,
+    groupService,
   ]);
 
   function toastKey(key: string, message: string, kind: "error" | "success" = "error") {

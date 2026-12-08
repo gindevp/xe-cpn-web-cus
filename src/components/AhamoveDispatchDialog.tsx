@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { AddressPicker } from "@/components/AddressPicker";
 import { HomeDeliveryMap } from "@/components/HomeDeliveryMap";
 import { ahamoveDispatch, ahamovePickupDispatch, grabDispatch, grabPickupDispatch } from "@/lib/api/domain-api";
-import { estimateGrab, estimatePickupKm } from "@/lib/api/ahamove-api";
+import { AHA_VEHICLE_CHOICES, estimateGrab, estimatePickupKm } from "@/lib/api/ahamove-api";
 import { AhamoveFeeEstimateSummary } from "@/components/AhamoveFeeEstimateSummary";
 import { ahamoveBlockReason, ahamoveDue, ahamovePickupBlockReason } from "@/lib/ahamove";
 import {
@@ -125,6 +125,7 @@ export function AhamovePartnerPanel({
   const [linkPin, setLinkPin] = useState<{ lat: number; lng: number } | null>(null);
   const [useGps, setUseGps] = useState(false);
   const [bulkyTier, setBulkyTier] = useState("");
+  const [groupService, setGroupService] = useState("");
   const [tipUnits, setTipUnits] = useState(0);
 
   const pickupJob = purpose === "pickup";
@@ -149,6 +150,7 @@ export function AhamovePartnerPanel({
     setLinkPin(savedForGrab);
     setUseGps(false);
     setBulkyTier("");
+    setGroupService("");
     setTipUnits(0);
     // Chỉ reset khi mở đơn khác — polling cập nhật đơn không được xoá địa chỉ NV đang sửa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,8 +222,9 @@ export function AhamovePartnerPanel({
                 pinLat: linkPin?.lat,
                 pinLng: linkPin?.lng,
                 orderCode,
-                bulkyTier,
+                bulkyTier: !groupService || groupService === "BIKE" ? bulkyTier : "",
                 tipUnits,
+                ...(groupService ? { groupService } : {}),
               });
           const r = await quote;
           if (cancelled) return;
@@ -244,7 +247,7 @@ export function AhamovePartnerPanel({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [useGps, address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, bulkyTier, tipUnits, grab]);
+  }, [useGps, address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, bulkyTier, tipUnits, grab, groupService]);
   const ready = grab ? hasAddress || linkPin != null : useGps ? pin != null : hasAddress;
 
   const submit = async () => {
@@ -259,8 +262,9 @@ export function AhamovePartnerPanel({
         lng: drop.lng,
         address: drop.address || undefined,
         remarks: remarks.trim() || undefined,
-        bulkyTier,
+        bulkyTier: grab || !groupService || groupService === "BIKE" ? bulkyTier : "",
         tipUnits,
+        ...(grab || !groupService ? {} : { groupService }),
       };
       if (grab) {
         if (pickupJob) await grabPickupDispatch(order.code, body);
@@ -325,8 +329,9 @@ export function AhamovePartnerPanel({
               onPinChange={setPin}
               showFee
               orderCode={order.code}
-              bulkyTier={bulkyTier}
+              bulkyTier={!groupService || groupService === "BIKE" ? bulkyTier : ""}
               tipUnits={tipUnits}
+              groupService={groupService || undefined}
             />
           ) : null}
           {!grab && useGps && !pin ? (
@@ -391,20 +396,49 @@ export function AhamovePartnerPanel({
               </p>
             </>
           ) : null}
+          {!grab ? (
+            <div className="space-y-1.5">
+              <Label className="text-xs">Loại xe Ahamove</Label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {AHA_VEHICLE_CHOICES.map((c) => {
+                  const on = groupService === c.id;
+                  return (
+                    <button
+                      key={c.id || "auto"}
+                      type="button"
+                      onClick={() => {
+                        setGroupService(c.id);
+                        if (c.id && c.id !== "BIKE") setBulkyTier("");
+                      }}
+                      className={cn(
+                        "rounded-md border px-2 py-2 text-left",
+                        on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50",
+                      )}
+                    >
+                      <div className="text-sm font-medium">{c.title}</div>
+                      <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{c.size}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
           <div className="space-y-1.5">
-            <Label className="text-xs">{grab ? "Loại xe Grab" : "Phụ phí hàng cồng kềnh"}</Label>
+            <Label className="text-xs">{grab ? "Loại xe Grab" : "Phụ phí hàng cồng kềnh (xe máy)"}</Label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(grab ? GRAB_VEHICLES : BULKY_CHOICES).map((c) => {
                 const on = bulkyTier === c.id;
                 const fee = "fee" in c ? c.fee : null;
+                const disabled = !grab && !!groupService && groupService !== "BIKE";
                 return (
                   <button
                     key={c.id || "standard"}
                     type="button"
+                    disabled={disabled}
                     onClick={() => setBulkyTier(c.id)}
                     className={cn(
                       "rounded-md border px-2 py-2 text-left",
-                      on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50",
+                      disabled ? "cursor-not-allowed opacity-40" : on ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50",
                     )}
                   >
                     <div className="text-sm font-medium">{c.title}</div>
@@ -422,6 +456,8 @@ export function AhamovePartnerPanel({
               <p className="text-[11px] text-muted-foreground">
                 Phí trên báo giá là giá Grab cho loại xe này, không cộng thêm mức phụ phí.
               </p>
+            ) : groupService && groupService !== "BIKE" ? (
+              <p className="text-[11px] text-muted-foreground">Van/xe tải không dùng phụ phí cồng kềnh BIKE.</p>
             ) : null}
           </div>
           <div className="space-y-1.5">

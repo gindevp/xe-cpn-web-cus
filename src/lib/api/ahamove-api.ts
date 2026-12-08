@@ -46,12 +46,24 @@ export async function estimatePickupKm(body: {
   bulkyTier?: string;
   /** Số suất tip, 0–6. Mỗi suất 5.000đ, cộng vào phí đối tác. */
   tipUnits?: number;
+  /** BIKE / VAN-500 / TRUCK-* ; bỏ trống = tự (BIKE, vượt thì VAN/TRUCK). */
+  groupService?: string;
 }): Promise<AhamovePickupKmResult> {
   return apiRequest<AhamovePickupKmResult>("/api/ahamove/estimate-pickup-km", {
     method: "POST",
     body,
   });
 }
+
+/** Loại xe Ahamove (group_service) — tạo đơn / book ship. */
+export const AHA_VEHICLE_CHOICES = [
+  { id: "", title: "Tự chọn", size: "Ưu tiên xe máy; vượt thì Van/tải" },
+  { id: "BIKE", title: "Xe máy", size: "≤80kg · 90×90×70cm" },
+  { id: "VAN-500", title: "Van", size: "Hàng vừa" },
+  { id: "TRUCK-500", title: "Xe tải 500", size: "≤ ~500kg" },
+  { id: "TRUCK-1000", title: "Xe tải 1000", size: "≤ ~1000kg" },
+  { id: "TRUCK-2000", title: "Xe tải 2000", size: "Hàng lớn" },
+] as const;
 
 /** Max BIKE (TIER_4) — đồng bộ AhamoveCargo.BOX (cạnh đã sort giảm dần + kg). */
 export const AHA_BIKE_MAX_KG = 80;

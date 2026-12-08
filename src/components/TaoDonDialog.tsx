@@ -6,7 +6,7 @@ import { M3Confirm } from "@/components/m3/M3Confirm";
 import { AddressPicker } from "@/components/AddressPicker";
 import { TransitHubNotice } from "@/components/TransitHubNotice";
 import { HomeDeliveryMap } from "@/components/HomeDeliveryMap";
-import { AHA_BIKE_MAX_KG, packagesFitAhaBike } from "@/lib/api/ahamove-api";
+import { AHA_BIKE_MAX_KG, AHA_VEHICLE_CHOICES, packagesFitAhaBike } from "@/lib/api/ahamove-api";
 import { toast } from "sonner";
 import { useStore, type OrderX } from "@/lib/store";
 
@@ -512,6 +512,8 @@ export function TaoDonDialog({
   const [pickupPin, setPickupPin] = useState<{ lat: number; lng: number } | null>(null);
   const [useAhaPickupPrice, setUseAhaPickupPrice] = useState(false);
   const [ahaPickupFee, setAhaPickupFee] = useState<number | null>(null);
+  /** Loại xe Aha khi Áp giá Aha (LTN/GTN). Rỗng = tự chọn. */
+  const [ahaGroupService, setAhaGroupService] = useState("");
   // Receiver
   const [receiverPhone, setReceiverPhone] = useState(initial?.receiverPhone ?? "");
   const [receiverName, setReceiverName] = useState(toUpperName(initial?.receiverName ?? ""));
@@ -2324,6 +2326,27 @@ export function TaoDonDialog({
                         disabled={senderLocked}
                       />
                     ) : null}
+                    {useAhaPickupPrice ? (
+                      <div className="stack" style={{ gap: 6 }}>
+                        <span className="lab muted" style={{ fontSize: 12 }}>
+                          Loại xe Aha (ước tính)
+                        </span>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                          {AHA_VEHICLE_CHOICES.map((c) => (
+                            <button
+                              key={c.id || "auto"}
+                              type="button"
+                              className={`btn tonal${ahaGroupService === c.id ? " on" : ""}`}
+                              style={{ height: 32, fontSize: 12, padding: "0 10px" }}
+                              title={c.size}
+                              onClick={() => setAhaGroupService(c.id)}
+                            >
+                              {c.title}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                     <HomeDeliveryMap
                       enabled
                       address={pickupAddr}
@@ -2336,6 +2359,7 @@ export function TaoDonDialog({
                       onFeeChange={setAhaPickupFee}
                       showFee={useAhaPickupPrice}
                       packages={ahaEstimatePackages}
+                      groupService={useAhaPickupPrice ? ahaGroupService || undefined : undefined}
                     />
                   </div>
                 ) : null}
@@ -2530,6 +2554,27 @@ export function TaoDonDialog({
                             disabled={partyLocked}
                           />
                         ) : null}
+                        {useAhaDeliveryPrice ? (
+                          <div className="stack" style={{ gap: 6 }}>
+                            <span className="lab muted" style={{ fontSize: 12 }}>
+                              Loại xe Aha (ước tính)
+                            </span>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {AHA_VEHICLE_CHOICES.map((c) => (
+                                <button
+                                  key={c.id || "auto"}
+                                  type="button"
+                                  className={`btn tonal${ahaGroupService === c.id ? " on" : ""}`}
+                                  style={{ height: 32, fontSize: 12, padding: "0 10px" }}
+                                  title={c.size}
+                                  onClick={() => setAhaGroupService(c.id)}
+                                >
+                                  {c.title}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
                         <HomeDeliveryMap
                           enabled
                           address={deliverAddr}
@@ -2542,6 +2587,7 @@ export function TaoDonDialog({
                           onFeeChange={setAhaDeliveryFee}
                           showFee={useAhaDeliveryPrice}
                           packages={ahaEstimatePackages}
+                          groupService={useAhaDeliveryPrice ? ahaGroupService || undefined : undefined}
                         />
                       </div>
                     ) : null}
