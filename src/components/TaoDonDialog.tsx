@@ -2298,7 +2298,7 @@ export function TaoDonDialog({
                     />
                     <span>Lấy tận nơi</span>
                   </label>
-                  {canAhaDoorPrice ? (
+                  {canAhaDoorPrice && homePickup ? (
                     <label
                       className="toggle"
                       title={
@@ -2311,7 +2311,6 @@ export function TaoDonDialog({
                         className="switch"
                         type="checkbox"
                         checked={useAhaPickupPrice && ahaBikeOk}
-                        disabled={!homePickup}
                         onChange={(e) => {
                           if (e.target.checked && !ahaBikeOk) {
                             toast.error(
@@ -2513,7 +2512,7 @@ export function TaoDonDialog({
                         />
                         <span>Giao tận nơi</span>
                       </label>
-                      {canAhaDoorPrice ? (
+                      {canAhaDoorPrice && homeDeliver ? (
                         <label
                           className="toggle"
                           title={
@@ -2526,7 +2525,6 @@ export function TaoDonDialog({
                             className="switch"
                             type="checkbox"
                             checked={useAhaDeliveryPrice && ahaBikeOk}
-                            disabled={!homeDeliver}
                             onChange={(e) => {
                               if (e.target.checked && !ahaBikeOk) {
                                 toast.error(

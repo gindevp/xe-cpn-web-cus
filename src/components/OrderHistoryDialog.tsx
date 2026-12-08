@@ -1435,7 +1435,7 @@ export function OrderHistoryDialog({
                             }}
                           />
                         </label>
-                        {canAhaDoorPrice ? (
+                        {canAhaDoorPrice && form.homeDelivery ? (
                           <label
                             className="lab"
                             title={
@@ -1448,14 +1448,12 @@ export function OrderHistoryDialog({
                               alignItems: "center",
                               gap: 8,
                               minHeight: 40,
-                              cursor: form.homeDelivery ? "pointer" : "not-allowed",
-                              opacity: form.homeDelivery ? 1 : 0.5,
+                              cursor: "pointer",
                             }}
                           >
                             Áp giá Aha
                             <Switch
                               checked={useAhaDeliveryPrice && ahaBikeOk}
-                              disabled={!form.homeDelivery}
                               onCheckedChange={(v) => {
                                 if (v && !ahaBikeOk) {
                                   toast.error(
