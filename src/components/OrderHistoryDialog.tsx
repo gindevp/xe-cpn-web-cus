@@ -1440,7 +1440,7 @@ export function OrderHistoryDialog({
                             className="lab"
                             title={
                               !ahaBikeOk
-                                ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện) — dùng phụ phí CPN`
+                                ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`
                                 : "Bỏ phụ phí GTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
                             }
                             style={{
@@ -1448,17 +1448,19 @@ export function OrderHistoryDialog({
                               alignItems: "center",
                               gap: 8,
                               minHeight: 40,
-                              cursor: form.homeDelivery && ahaBikeOk ? "pointer" : "not-allowed",
-                              opacity: form.homeDelivery && ahaBikeOk ? 1 : 0.5,
+                              cursor: form.homeDelivery ? "pointer" : "not-allowed",
+                              opacity: form.homeDelivery ? 1 : 0.5,
                             }}
                           >
                             Áp giá Aha
                             <Switch
                               checked={useAhaDeliveryPrice && ahaBikeOk}
-                              disabled={!form.homeDelivery || !ahaBikeOk}
+                              disabled={!form.homeDelivery}
                               onCheckedChange={(v) => {
-                                if (!ahaBikeOk) {
-                                  toast.error(`Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện)`);
+                                if (v && !ahaBikeOk) {
+                                  toast.error(
+                                    `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`,
+                                  );
                                   return;
                                 }
                                 setUseAhaDeliveryPrice(Boolean(v));

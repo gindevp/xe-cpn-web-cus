@@ -2303,7 +2303,7 @@ export function TaoDonDialog({
                       className="toggle"
                       title={
                         !ahaBikeOk
-                          ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện) — dùng phụ phí CPN`
+                          ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`
                           : "Bỏ phụ phí LTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
                       }
                     >
@@ -2311,10 +2311,12 @@ export function TaoDonDialog({
                         className="switch"
                         type="checkbox"
                         checked={useAhaPickupPrice && ahaBikeOk}
-                        disabled={!homePickup || !ahaBikeOk}
+                        disabled={!homePickup}
                         onChange={(e) => {
-                          if (!ahaBikeOk) {
-                            toast.error(`Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện)`);
+                          if (e.target.checked && !ahaBikeOk) {
+                            toast.error(
+                              `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`,
+                            );
                             return;
                           }
                           setUseAhaPickupPrice(e.target.checked);
@@ -2516,7 +2518,7 @@ export function TaoDonDialog({
                           className="toggle"
                           title={
                             !ahaBikeOk
-                              ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện) — dùng phụ phí CPN`
+                              ? `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`
                               : "Bỏ phụ phí GTN — dùng phí Ahamove ước tính (có cân/kiện + BULKY)"
                           }
                         >
@@ -2524,10 +2526,12 @@ export function TaoDonDialog({
                             className="switch"
                             type="checkbox"
                             checked={useAhaDeliveryPrice && ahaBikeOk}
-                            disabled={!homeDeliver || !ahaBikeOk}
+                            disabled={!homeDeliver}
                             onChange={(e) => {
-                              if (!ahaBikeOk) {
-                                toast.error(`Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg/kiện)`);
+                              if (e.target.checked && !ahaBikeOk) {
+                                toast.error(
+                                  `Kiện vượt xe máy Aha (max ${AHA_BIKE_MAX_KG} kg / 90×90×70 cm/kiện) — dùng phụ phí CPN`,
+                                );
                                 return;
                               }
                               setUseAhaDeliveryPrice(e.target.checked);

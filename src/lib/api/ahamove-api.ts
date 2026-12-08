@@ -48,9 +48,17 @@ export async function estimatePickupKm(body: {
   });
 }
 
-/** Max BIKE (TIER_4) — đồng bộ AhamoveCargo.BOX. */
+/** Max BIKE (TIER_4) — đồng bộ AhamoveCargo.BOX (cạnh đã sort giảm dần + kg). */
 export const AHA_BIKE_MAX_KG = 80;
-export const AHA_BIKE_MAX_SIDES_CM = [90, 70, 90] as const;
+/** Cạnh max TIER_4 sau khi sort giảm dần: 90 × 90 × 70. */
+export const AHA_BIKE_MAX_SIDES_CM = [90, 90, 70] as const;
+/** Bậc BOX AhamoveCargo: [cạnh1, cạnh2, cạnh3, kgMax]. */
+const AHA_BIKE_BOX = [
+  [50, 50, 40, 30],
+  [60, 60, 50, 40],
+  [70, 70, 60, 60],
+  [90, 90, 70, 80],
+] as const;
 
 /** true nếu mọi kiện vừa xe máy Aha (xét từng kiện, không cộng tổng). */
 export function packagesFitAhaBike(
@@ -59,15 +67,18 @@ export function packagesFitAhaBike(
   if (!packages.length) return true;
   for (const p of packages) {
     const w = Number(p.weightKg) || 0;
-    if (w > AHA_BIKE_MAX_KG + 0.001) return false;
-    const sides = [Number(p.lengthCm ?? p.dai) || 0, Number(p.widthCm ?? p.rong) || 0, Number(p.heightCm ?? p.cao) || 0]
-      .filter((x) => x > 0)
-      .sort((a, b) => b - a);
-    if (sides.length === 3) {
-      if (sides[0] > AHA_BIKE_MAX_SIDES_CM[0] + 0.001) return false;
-      if (sides[1] > AHA_BIKE_MAX_SIDES_CM[1] + 0.001) return false;
-      if (sides[2] > AHA_BIKE_MAX_SIDES_CM[2] + 0.001) return false;
+    const raw = [Number(p.lengthCm ?? p.dai) || 0, Number(p.widthCm ?? p.rong) || 0, Number(p.heightCm ?? p.cao) || 0];
+    const sides = [...raw].sort((a, b) => b - a);
+    const hasDim = sides[0] > 0;
+    let ok = false;
+    for (const box of AHA_BIKE_BOX) {
+      const dimOk = !hasDim || (sides[0] <= box[0] + 0.001 && sides[1] <= box[1] + 0.001 && sides[2] <= box[2] + 0.001);
+      if (dimOk && w <= box[3] + 0.001) {
+        ok = true;
+        break;
+      }
     }
+    if (!ok) return false;
   }
   return true;
 }
