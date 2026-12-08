@@ -462,8 +462,14 @@ const ORDER_EXPORT_FIELDS: ExportField[] = [
   {
     key: "invoiceNo",
     label: "Số hoá đơn",
-    hint: "Số hoá đơn điện tử đã xuất (nếu có).",
+    hint: "Số hoá đơn điện tử MISA (InvNo) sau khi phát hành thành công.",
     get: (o) => o.invoiceNo ?? "",
+  },
+  {
+    key: "invoiceIssuedAt",
+    label: "Ngày hoá đơn",
+    hint: "Ngày giờ phát hành hoá đơn điện tử MISA (invoiceIssuedAt).",
+    get: (o) => dateTime(o.invoiceIssuedAt),
   },
 ];
 
@@ -1382,7 +1388,7 @@ function DashboardPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="overflow-auto px-5 py-3">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[800px] text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
                   <th className="py-2 pr-2 font-medium">Mã đơn</th>
@@ -1390,7 +1396,9 @@ function DashboardPage() {
                   <th className="py-2 pr-2 font-medium">Giờ sự kiện</th>
                   <th className="py-2 pr-2 font-medium">Trạng thái</th>
                   <th className="py-2 pr-2 font-medium">Người gửi</th>
-                  <th className="py-2 font-medium">Người nhận</th>
+                  <th className="py-2 pr-2 font-medium">Người nhận</th>
+                  <th className="py-2 pr-2 font-medium">Số hoá đơn</th>
+                  <th className="py-2 font-medium">Ngày hoá đơn</th>
                 </tr>
               </thead>
               <tbody>
@@ -1408,9 +1416,13 @@ function DashboardPage() {
                       <div>{r.order.senderName || "—"}</div>
                       <div className="text-xs text-muted-foreground">{r.order.senderPhone}</div>
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 pr-2">
                       <div>{r.order.receiverName || "—"}</div>
                       <div className="text-xs text-muted-foreground">{r.order.receiverPhone}</div>
+                    </td>
+                    <td className="py-2 pr-2 whitespace-nowrap text-xs">{r.order.invoiceNo?.trim() || "—"}</td>
+                    <td className="py-2 whitespace-nowrap text-xs">
+                      {r.order.invoiceIssuedAt ? formatDateTime(r.order.invoiceIssuedAt) : "—"}
                     </td>
                   </tr>
                 ))}
