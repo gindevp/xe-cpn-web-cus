@@ -31,7 +31,7 @@ import { OrderCodeLink } from "@/components/OrderHistoryDialog";
 import { OfficeRouteCell } from "@/components/OfficeRouteCell";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { PodPhotoInput } from "@/components/PodPhotoInput";
-import { formatVND, officeName, openIssueType, receiverOfficeName } from "@/lib/mock-data";
+import { formatDateTime, formatVND, officeName, openIssueType, receiverOfficeName } from "@/lib/mock-data";
 import { displayOrderNote, orderGoodsFare } from "@/lib/package-label";
 import { useStore, type OrderX } from "@/lib/store";
 import {
@@ -254,6 +254,8 @@ function Page() {
     };
   };
 
+  const exportDay = (iso?: string) => (iso ? formatDateTime(iso) : "");
+
   const exportColumns = (list: OrderX[]) => [
     [
       "Mã đơn",
@@ -269,6 +271,9 @@ function Page() {
       "COD",
       "Phí thu hộ",
       "Hoàn phí COD",
+      "Ngày tạo COD",
+      "Ngày thu COD khách",
+      "Ngày ĐP nộp COD",
       "Ngân hàng",
       "Số TK",
       "Chủ TK",
@@ -289,6 +294,9 @@ function Page() {
         o.codAmount ?? 0,
         (o.codFee ?? 0) > 0 ? (o.codFee ?? 0) : (o.codFeeRefund ?? 0),
         o.codFeeRefund ?? 0,
+        exportDay(o.codCreatedAt),
+        exportDay(o.codCollectedAt),
+        exportDay(o.codReceiptAt),
         o.bankName ?? "",
         o.bankAccountNo ?? "",
         o.bankAccountName ?? "",

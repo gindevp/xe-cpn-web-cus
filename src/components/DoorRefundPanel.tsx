@@ -57,7 +57,8 @@ export function DoorRefundPanel() {
   const [tab, setTab] = useState<"pending" | "done" | "all">("pending");
   const [rows, setRows] = useState<OrderX[]>([]);
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [docBusy, setDocBusy] = useState<string | null>(null);
+  const [markingCode, setMarkingCode] = useState<string | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setQDebounced(q.trim()), 400);
@@ -113,26 +114,36 @@ export function DoorRefundPanel() {
   const { pageRows, pager } = usePagedRows(shown, "hoan-phi-giao");
 
   const confirm = async (code: string) => {
-    setBusy(code);
+    if (!canMark || markingCode) return;
+    setMarkingCode(code);
     try {
       await markDoorRefundExported([code]);
+      const at = new Date().toISOString();
+      const by = session?.username;
+      setRows((prev) =>
+        prev.map((r) =>
+          r.code === code
+            ? { ...r, doorRefundExportedAt: at, doorRefundExportedBy: by }
+            : r,
+        ),
+      );
       toast.success("Đã xác nhận hoàn phí");
-      await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Không xác nhận được");
     } finally {
-      setBusy(null);
+      setMarkingCode(null);
     }
   };
 
   const printReq = async (code: string) => {
-    setBusy(code);
+    if (docBusy) return;
+    setDocBusy(`dntt:${code}`);
     try {
       await printHtmlDocument(await fetchDoorRefundRequestHtml(code));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Không in được đề nghị thanh toán");
     } finally {
-      setBusy(null);
+      setDocBusy(null);
     }
   };
 
@@ -211,47 +222,90 @@ export function DoorRefundPanel() {
                 <th>VP gửi – VP nhận</th>
                 <th>Huỷ lúc</th>
                 <th>Lý do</th>
-                <th>Phí hoàn</th>
+                <th className="r">Phí hoàn</th>
                 <th>Hoàn cho người gửi</th>
-                <th>Trạng thái</th>
-                <th>Xử lý</th>
+                <th style={{ width: 168, minWidth: 168 }}>Chứng từ</th>
+                <th style={{ width: 168, minWidth: 168 }}>Xử lý</th>
               </tr>
             </thead>
             <tbody>
-              {pageRows.map((o) => (
+              {pageRows.map((o) => {
+                const done = Boolean(o.doorRefundExportedAt);
+                return (
                 <tr key={o.code}>
                   <td>
-                    <OrderCodeLink code={o.code} />
-                    <div className="muted">{orderTabStatusLabel(o)}</div>
+                    <OrderCodeLink code={o.code} className="code" />
+                    <span className="sub">{orderTabStatusLabel(o)}</span>
                   </td>
                   <td>
-                    {o.senderName || "—"}
-                    <div className="muted">{o.senderPhone}</div>
+                    <span style={{ fontWeight: 500 }}>{o.senderName || "—"}</span>
+                    <span className="sub">{o.senderPhone}</span>
                   </td>
                   <td>
                     <OfficeRouteCell fromOffice={o.fromOffice} toOffice={o.finalToOffice || o.toOffice} />
                   </td>
                   <td>{when(o.doorCancelAt)}</td>
                   <td>{o.doorCancelReason || "—"}</td>
-                  <td className="num">{formatVND(o.doorFeeRefund ?? 0)}</td>
+                  <td className="r num">{formatVND(o.doorFeeRefund ?? 0)}</td>
                   <td>
-                    {[o.doorRefundBankName, o.doorRefundAccountNo, o.doorRefundAccountName].filter(Boolean).join(" · ") || "—"}
+                    {[o.doorRefundBankName, o.doorRefundAccountNo, o.doorRefundAccountName].filter(Boolean).length ? (
+                      [o.doorRefundBankName, o.doorRefundAccountNo, o.doorRefundAccountName]
+                        .filter(Boolean)
+                        .map((line) => (
+                          <span key={line} className="sub" style={{ display: "block" }}>
+                            {line}
+                          </span>
+                        ))
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
                   </td>
-                  <td>{o.doorRefundExportedAt ? "Đã hoàn" : "Chờ hoàn"}</td>
-                  <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                      <button type="button" className="btn tonal" disabled={busy === o.code} onClick={() => void printReq(o.code)}>
-                        ĐNTT
+                  <td style={{ width: 168, minWidth: 168, verticalAlign: "top" }}>
+                    <div className="stack" style={{ gap: 4, alignItems: "flex-start" }}>
+                      <button
+                        type="button"
+                        className="link"
+                        style={{ display: "block", textAlign: "left" }}
+                        disabled={!!docBusy}
+                        onClick={() => void printReq(o.code)}
+                      >
+                        {docBusy === `dntt:${o.code}` ? "Đang in…" : "In đề nghị thanh toán"}
                       </button>
-                      {!o.doorRefundExportedAt && canMark ? (
-                        <button type="button" className="btn" disabled={busy === o.code} onClick={() => void confirm(o.code)}>
-                          Xác nhận đã hoàn
-                        </button>
-                      ) : null}
                     </div>
                   </td>
+                  <td style={{ width: 168, minWidth: 168, verticalAlign: "top" }}>
+                    {done ? (
+                      <div className="stack" style={{ gap: 2, alignItems: "flex-start" }}>
+                        <span className="tag ok">Đã hoàn</span>
+                        {o.doorRefundExportedBy ? (
+                          <span className="sub" style={{ whiteSpace: "normal", wordBreak: "break-word" }}>
+                            bởi {o.doorRefundExportedBy}
+                          </span>
+                        ) : null}
+                        <span className="sub">lúc {when(o.doorRefundExportedAt)}</span>
+                      </div>
+                    ) : canMark ? (
+                      <button
+                        type="button"
+                        className="ok"
+                        style={{
+                          whiteSpace: "normal",
+                          textAlign: "center",
+                          lineHeight: 1.25,
+                          maxWidth: "100%",
+                        }}
+                        disabled={markingCode === o.code}
+                        onClick={() => void confirm(o.code)}
+                      >
+                        {markingCode === o.code ? "Đang xử lý…" : "Xác nhận đã hoàn"}
+                      </button>
+                    ) : (
+                      <span className="tag">Chờ hoàn</span>
+                    )}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         ) : null}

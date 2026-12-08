@@ -138,6 +138,9 @@ export type OrderSummary = {
   invoiceError?: string;
   routeLabel?: string;
   itineraryLabel?: string;
+  codCreatedAt?: string;
+  codCollectedAt?: string;
+  codReceiptAt?: string;
   codExportedAt?: string;
   codExportedBy?: string;
   codExportedByName?: string;
@@ -383,6 +386,9 @@ export function mapOrder(dto: OrderSummary): OrderX {
     invoiceError: dto.invoiceError,
     route: dto.routeLabel,
     itinerary: dto.itineraryLabel,
+    codCreatedAt: dto.codCreatedAt,
+    codCollectedAt: dto.codCollectedAt,
+    codReceiptAt: dto.codReceiptAt,
     codExportedAt: dto.codExportedAt,
     codExportedBy: dto.codExportedBy,
     codExportedByName: dto.codExportedByName,

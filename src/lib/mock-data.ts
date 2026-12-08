@@ -662,6 +662,12 @@ export type Order = {
   onePayAwaitingTransfer?: boolean;
   /** Tiền về từ OnePay SANDBOX (đơn test) — huỷ thì không giữ doanh thu. */
   transferSandbox?: boolean;
+  /** Lần đầu đơn có COD (tạo đơn hoặc sửa thành COD). */
+  codCreatedAt?: string;
+  /** Lúc thu COD từ khách đầu nhận (POD / giao thành công). */
+  codCollectedAt?: string;
+  /** Lúc điều phối nộp tiền COD vào phiếu thu. */
+  codReceiptAt?: string;
   codExportedAt?: string;
   /** Tài khoản / họ tên người bấm "Xác nhận đã xử lý" COD. */
   codExportedBy?: string;
