@@ -65,6 +65,24 @@ export const AHA_VEHICLE_CHOICES = [
   { id: "TRUCK-2000", title: "Xe tải 2000", size: "Hàng lớn" },
 ] as const;
 
+/** group_service Aha có tại GPS VP — GET /api/ahamove/group-services. */
+export async function listAhaGroupServices(lat: number, lng: number): Promise<string[]> {
+  const q = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+  const rows = await apiRequest<string[]>(`/api/ahamove/group-services?${q}`);
+  return Array.isArray(rows) ? rows.map((g) => String(g).trim().toUpperCase()).filter(Boolean) : [];
+}
+
+/**
+ * Lọc nút chọn xe theo dịch vụ có tại khu vực.
+ * {@code available == null} → chưa biết (giữ full list).
+ * Có danh sách → chỉ hiện Tự chọn + group có thật (tránh SERVICE_NOT_FOUND).
+ */
+export function filterAhaVehicleChoices(available: string[] | null | undefined) {
+  if (available == null) return [...AHA_VEHICLE_CHOICES];
+  const set = new Set(available.map((g) => g.trim().toUpperCase()).filter(Boolean));
+  return AHA_VEHICLE_CHOICES.filter((c) => !c.id || set.has(c.id));
+}
+
 /** Max BIKE (TIER_4) — đồng bộ AhamoveCargo.BOX (cạnh đã sort giảm dần + kg). */
 export const AHA_BIKE_MAX_KG = 80;
 /** Cạnh max TIER_4 sau khi sort giảm dần: 90 × 90 × 70. */

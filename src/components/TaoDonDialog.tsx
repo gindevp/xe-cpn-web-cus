@@ -6,7 +6,12 @@ import { M3Confirm } from "@/components/m3/M3Confirm";
 import { AddressPicker } from "@/components/AddressPicker";
 import { TransitHubNotice } from "@/components/TransitHubNotice";
 import { HomeDeliveryMap } from "@/components/HomeDeliveryMap";
-import { AHA_BIKE_MAX_KG, AHA_VEHICLE_CHOICES, packagesFitAhaBike } from "@/lib/api/ahamove-api";
+import {
+  AHA_BIKE_MAX_KG,
+  filterAhaVehicleChoices,
+  listAhaGroupServices,
+  packagesFitAhaBike,
+} from "@/lib/api/ahamove-api";
 import { toast } from "sonner";
 import { useStore, type OrderX } from "@/lib/store";
 
@@ -512,8 +517,12 @@ export function TaoDonDialog({
   const [pickupPin, setPickupPin] = useState<{ lat: number; lng: number } | null>(null);
   const [useAhaPickupPrice, setUseAhaPickupPrice] = useState(false);
   const [ahaPickupFee, setAhaPickupFee] = useState<number | null>(null);
-  /** Loại xe Aha khi Áp giá Aha (LTN/GTN). Rỗng = tự chọn. */
-  const [ahaGroupService, setAhaGroupService] = useState("");
+  /** Loại xe Aha khi Áp giá Aha — tách LTN/GTN (dịch vụ theo GPS VP gửi/nhận). Rỗng = tự chọn. */
+  const [ahaPickupGroupService, setAhaPickupGroupService] = useState("");
+  const [ahaDeliveryGroupService, setAhaDeliveryGroupService] = useState("");
+  /** group_service Aha có tại VP — null = chưa load. */
+  const [ahaPickupGroups, setAhaPickupGroups] = useState<string[] | null>(null);
+  const [ahaDeliveryGroups, setAhaDeliveryGroups] = useState<string[] | null>(null);
   // Receiver
   const [receiverPhone, setReceiverPhone] = useState(initial?.receiverPhone ?? "");
   const [receiverName, setReceiverName] = useState(toUpperName(initial?.receiverName ?? ""));
@@ -605,6 +614,8 @@ export function TaoDonDialog({
     setPickupFee(initial.pickupFee ?? 0);
     setUseAhaPickupPrice(false);
     setAhaPickupFee(null);
+    setAhaPickupGroupService("");
+    setAhaDeliveryGroupService("");
     setReceiverPhone(initial.receiverPhone ?? "");
     setReceiverName(toUpperName(initial.receiverName ?? ""));
     setToOffice(toRec ? officeOptionValue(toRec) : (initial.toOffice ?? ""));
@@ -671,6 +682,8 @@ export function TaoDonDialog({
     setPickupPin(null);
     setUseAhaPickupPrice(false);
     setAhaPickupFee(null);
+    setAhaPickupGroupService("");
+    setAhaDeliveryGroupService("");
     setReceiverPhone("");
     setReceiverName("");
     setToOffice("");
@@ -1121,6 +1134,78 @@ export function TaoDonDialog({
     if (fromToOffice) return fromToOffice;
     return provinceHintFromItinerarySide(selectedItinerary, "to", offices);
   }, [toOffice, selectedItinerary, offices]);
+
+  const fromOfficeRec = useMemo(() => findOfficeByToken(fromOffice, offices), [fromOffice, offices]);
+  const toOfficeRec = useMemo(() => findOfficeByToken(toOffice, offices), [toOffice, offices]);
+
+  useEffect(() => {
+    const lat = fromOfficeRec?.latitude;
+    const lng = fromOfficeRec?.longitude;
+    if (lat == null || lng == null || (Math.abs(lat) < 1e-6 && Math.abs(lng) < 1e-6)) {
+      setAhaPickupGroups(null);
+      return;
+    }
+    let cancelled = false;
+    void listAhaGroupServices(lat, lng)
+      .then((g) => {
+        if (!cancelled) setAhaPickupGroups(g);
+      })
+      .catch(() => {
+        if (!cancelled) setAhaPickupGroups(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fromOfficeRec?.latitude, fromOfficeRec?.longitude]);
+
+  useEffect(() => {
+    const lat = toOfficeRec?.latitude;
+    const lng = toOfficeRec?.longitude;
+    if (lat == null || lng == null || (Math.abs(lat) < 1e-6 && Math.abs(lng) < 1e-6)) {
+      setAhaDeliveryGroups(null);
+      return;
+    }
+    let cancelled = false;
+    void listAhaGroupServices(lat, lng)
+      .then((g) => {
+        if (!cancelled) setAhaDeliveryGroups(g);
+      })
+      .catch(() => {
+        if (!cancelled) setAhaDeliveryGroups(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [toOfficeRec?.latitude, toOfficeRec?.longitude]);
+
+  useEffect(() => {
+    if (
+      ahaPickupGroups &&
+      ahaPickupGroupService &&
+      !ahaPickupGroups.includes(ahaPickupGroupService)
+    ) {
+      setAhaPickupGroupService("");
+    }
+  }, [ahaPickupGroups, ahaPickupGroupService]);
+
+  useEffect(() => {
+    if (
+      ahaDeliveryGroups &&
+      ahaDeliveryGroupService &&
+      !ahaDeliveryGroups.includes(ahaDeliveryGroupService)
+    ) {
+      setAhaDeliveryGroupService("");
+    }
+  }, [ahaDeliveryGroups, ahaDeliveryGroupService]);
+
+  const ahaPickupVehicleChoices = useMemo(
+    () => filterAhaVehicleChoices(ahaPickupGroups),
+    [ahaPickupGroups],
+  );
+  const ahaDeliveryVehicleChoices = useMemo(
+    () => filterAhaVehicleChoices(ahaDeliveryGroups),
+    [ahaDeliveryGroups],
+  );
 
   const fromOfficeOptions = useMemo(() => {
     if (lockFromOffice) {
@@ -2330,16 +2415,19 @@ export function TaoDonDialog({
                       <div className="stack" style={{ gap: 6 }}>
                         <span className="lab muted" style={{ fontSize: 12 }}>
                           Loại xe Aha (ước tính)
+                          {ahaPickupGroups != null && ahaPickupGroups.length === 0
+                            ? " — khu vực chưa có dịch vụ Aha"
+                            : ""}
                         </span>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                          {AHA_VEHICLE_CHOICES.map((c) => (
+                          {ahaPickupVehicleChoices.map((c) => (
                             <button
                               key={c.id || "auto"}
                               type="button"
-                              className={`btn tonal${ahaGroupService === c.id ? " on" : ""}`}
+                              className={`btn tonal${ahaPickupGroupService === c.id ? " on" : ""}`}
                               style={{ height: 32, fontSize: 12, padding: "0 10px" }}
                               title={c.size}
-                              onClick={() => setAhaGroupService(c.id)}
+                              onClick={() => setAhaPickupGroupService(c.id)}
                             >
                               {c.title}
                             </button>
@@ -2352,14 +2440,14 @@ export function TaoDonDialog({
                       address={pickupAddr}
                       fixedPin={pickupPin}
                       label="lấy tận nơi"
-                      officeLat={findOfficeByToken(fromOffice, offices)?.latitude ?? null}
-                      officeLng={findOfficeByToken(fromOffice, offices)?.longitude ?? null}
-                      officeAddress={findOfficeByToken(fromOffice, offices)?.address}
+                      officeLat={fromOfficeRec?.latitude ?? null}
+                      officeLng={fromOfficeRec?.longitude ?? null}
+                      officeAddress={fromOfficeRec?.address}
                       onKmChange={setPickupKm}
                       onFeeChange={setAhaPickupFee}
                       showFee={useAhaPickupPrice}
                       packages={ahaEstimatePackages}
-                      groupService={useAhaPickupPrice ? ahaGroupService || undefined : undefined}
+                      groupService={useAhaPickupPrice ? ahaPickupGroupService || undefined : undefined}
                     />
                   </div>
                 ) : null}
@@ -2558,16 +2646,19 @@ export function TaoDonDialog({
                           <div className="stack" style={{ gap: 6 }}>
                             <span className="lab muted" style={{ fontSize: 12 }}>
                               Loại xe Aha (ước tính)
+                              {ahaDeliveryGroups != null && ahaDeliveryGroups.length === 0
+                                ? " — khu vực chưa có dịch vụ Aha"
+                                : ""}
                             </span>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {AHA_VEHICLE_CHOICES.map((c) => (
+                              {ahaDeliveryVehicleChoices.map((c) => (
                                 <button
                                   key={c.id || "auto"}
                                   type="button"
-                                  className={`btn tonal${ahaGroupService === c.id ? " on" : ""}`}
+                                  className={`btn tonal${ahaDeliveryGroupService === c.id ? " on" : ""}`}
                                   style={{ height: 32, fontSize: 12, padding: "0 10px" }}
                                   title={c.size}
-                                  onClick={() => setAhaGroupService(c.id)}
+                                  onClick={() => setAhaDeliveryGroupService(c.id)}
                                 >
                                   {c.title}
                                 </button>
@@ -2580,14 +2671,16 @@ export function TaoDonDialog({
                           address={deliverAddr}
                           fixedPin={deliverPin}
                           label="giao tận nơi"
-                          officeLat={findOfficeByToken(toOffice, offices)?.latitude ?? null}
-                          officeLng={findOfficeByToken(toOffice, offices)?.longitude ?? null}
-                          officeAddress={findOfficeByToken(toOffice, offices)?.address}
+                          officeLat={toOfficeRec?.latitude ?? null}
+                          officeLng={toOfficeRec?.longitude ?? null}
+                          officeAddress={toOfficeRec?.address}
                           onKmChange={setDeliverKm}
                           onFeeChange={setAhaDeliveryFee}
                           showFee={useAhaDeliveryPrice}
                           packages={ahaEstimatePackages}
-                          groupService={useAhaDeliveryPrice ? ahaGroupService || undefined : undefined}
+                          groupService={
+                            useAhaDeliveryPrice ? ahaDeliveryGroupService || undefined : undefined
+                          }
                         />
                       </div>
                     ) : null}

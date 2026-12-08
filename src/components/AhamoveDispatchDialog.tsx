@@ -7,7 +7,12 @@ import { Label } from "@/components/ui/label";
 import { AddressPicker } from "@/components/AddressPicker";
 import { HomeDeliveryMap } from "@/components/HomeDeliveryMap";
 import { ahamoveDispatch, ahamovePickupDispatch, grabDispatch, grabPickupDispatch } from "@/lib/api/domain-api";
-import { AHA_VEHICLE_CHOICES, estimateGrab, estimatePickupKm } from "@/lib/api/ahamove-api";
+import {
+  filterAhaVehicleChoices,
+  listAhaGroupServices,
+  estimateGrab,
+  estimatePickupKm,
+} from "@/lib/api/ahamove-api";
 import { AhamoveFeeEstimateSummary } from "@/components/AhamoveFeeEstimateSummary";
 import { ahamoveBlockReason, ahamoveDue, ahamovePickupBlockReason } from "@/lib/ahamove";
 import {
@@ -126,6 +131,7 @@ export function AhamovePartnerPanel({
   const [useGps, setUseGps] = useState(false);
   const [bulkyTier, setBulkyTier] = useState("");
   const [groupService, setGroupService] = useState("");
+  const [availableGroups, setAvailableGroups] = useState<string[] | null>(null);
   const [tipUnits, setTipUnits] = useState(0);
 
   const pickupJob = purpose === "pickup";
@@ -151,6 +157,7 @@ export function AhamovePartnerPanel({
     setUseGps(false);
     setBulkyTier("");
     setGroupService("");
+    setAvailableGroups(null);
     setTipUnits(0);
     // Chỉ reset khi mở đơn khác — polling cập nhật đơn không được xoá địa chỉ NV đang sửa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,6 +184,36 @@ export function AhamovePartnerPanel({
   const officeLat = office?.latitude ?? null;
   const officeLng = office?.longitude ?? null;
   const officeAddress = office?.address;
+
+  useEffect(() => {
+    if (grab || officeLat == null || officeLng == null) {
+      setAvailableGroups(null);
+      return;
+    }
+    if (Math.abs(officeLat) < 1e-6 && Math.abs(officeLng) < 1e-6) {
+      setAvailableGroups(null);
+      return;
+    }
+    let cancelled = false;
+    void listAhaGroupServices(officeLat, officeLng)
+      .then((g) => {
+        if (!cancelled) setAvailableGroups(g);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailableGroups(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [grab, officeLat, officeLng]);
+
+  useEffect(() => {
+    if (availableGroups && groupService && !availableGroups.includes(groupService)) {
+      setGroupService("");
+    }
+  }, [availableGroups, groupService]);
+
+  const vehicleChoices = filterAhaVehicleChoices(availableGroups);
   useEffect(() => {
     setAddrEst(null);
     setAddrEstErr(null);
@@ -398,9 +435,14 @@ export function AhamovePartnerPanel({
           ) : null}
           {!grab ? (
             <div className="space-y-1.5">
-              <Label className="text-xs">Loại xe Ahamove</Label>
+              <Label className="text-xs">
+                Loại xe Ahamove
+                {availableGroups != null && availableGroups.length === 0
+                  ? " — khu vực chưa có dịch vụ"
+                  : ""}
+              </Label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {AHA_VEHICLE_CHOICES.map((c) => {
+                {vehicleChoices.map((c) => {
                   const on = groupService === c.id;
                   return (
                     <button
