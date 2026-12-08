@@ -1242,12 +1242,13 @@ export function TaoDonDialog({
   const codFee = codAmount > 0 ? Number(surchargeExtra || 0) : 0;
 
   // Phí tận nơi = bảng /phu-phi khi có KM; GTN/LTN đã có địa chỉ mà chưa ra km → mức tối thiểu 50k (như form khách).
-  // Tích «Áp giá Aha» (DH/AD): bỏ phụ phí, lấy total_price Ahamove ước tính.
+  // Tích «Áp giá Aha» (DH/AD): bỏ phụ phí, lấy total_price Ahamove ước tính — áp dụng cả tạo và sửa đơn.
   // Đơn đối tác: giá đã gồm GTN → deliveryFee = 0.
   useEffect(() => {
-    if (partyLocked) return;
     const ahaPickupOn = canAhaDoorPrice && useAhaPickupPrice && homePickup;
     const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && !isLinehaulDest;
+    // Sửa đơn (partyLocked): chỉ cho phép đổi phí khi đang áp giá Aha.
+    if (partyLocked && !ahaPickupOn && !ahaDeliveryOn) return;
 
     if (isLinehaulDest) {
       setDeliverFee(0);
@@ -1981,6 +1982,8 @@ export function TaoDonDialog({
             discountCode: normalizeDiscountCode(promoCode) || undefined,
             codAmount: codAmount > 0 ? codAmount : 0,
             codFee: codAmount > 0 ? codFee : 0,
+            pickupFee: homePickup ? Number(pickupFee) || 0 : 0,
+            deliveryFee: homeDeliver ? Number(deliverFee) || 0 : 0,
             pickupAddress: homePickup ? pickupAddr || undefined : undefined,
             address: homeDeliver ? deliverAddr || undefined : undefined,
             deliveryLat: homeDeliver ? deliverPin?.lat : undefined,
@@ -2276,12 +2279,12 @@ export function TaoDonDialog({
                     <span>Lấy tận nơi</span>
                   </label>
                   {canAhaDoorPrice ? (
-                    <label className="toggle" title="Bỏ phụ phí LTN — dùng phí Ahamove ước tính">
+                    <label className="toggle" title="Bỏ phụ phí LTN — dùng phí Ahamove ước tính (tạo/sửa đơn)">
                       <input
                         className="switch"
                         type="checkbox"
                         checked={useAhaPickupPrice}
-                        disabled={partyLocked || !homePickup}
+                        disabled={!homePickup}
                         onChange={(e) => setUseAhaPickupPrice(e.target.checked)}
                       />
                       <span>Áp giá Aha</span>
@@ -2475,12 +2478,12 @@ export function TaoDonDialog({
                         <span>Giao tận nơi</span>
                       </label>
                       {canAhaDoorPrice ? (
-                        <label className="toggle" title="Bỏ phụ phí GTN — dùng phí Ahamove ước tính">
+                        <label className="toggle" title="Bỏ phụ phí GTN — dùng phí Ahamove ước tính (tạo/sửa đơn)">
                           <input
                             className="switch"
                             type="checkbox"
                             checked={useAhaDeliveryPrice}
-                            disabled={partyLocked || !homeDeliver}
+                            disabled={!homeDeliver}
                             onChange={(e) => setUseAhaDeliveryPrice(e.target.checked)}
                           />
                           <span>Áp giá Aha</span>

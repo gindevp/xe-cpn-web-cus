@@ -530,6 +530,8 @@ export function OrderHistoryDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const { session } = useAuth();
+  /** Tổng đài (DH) + Admin: áp giá Aha thay bảng phụ phí khi sửa GTN. */
+  const canAhaDoorPrice = session?.role === "AD" || session?.role === "DH";
   useRbacVersion();
   const updateOrder = useStore((s) => s.updateOrder);
   const offices = useStore((s) => s.offices);
@@ -566,6 +568,7 @@ export function OrderHistoryDialog({
     loading: false,
     error: "",
   });
+  const [useAhaDeliveryPrice, setUseAhaDeliveryPrice] = useState(false);
   const [payTermOpen, setPayTermOpen] = useState(false);
   const [rerouteOpen, setRerouteOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
@@ -683,17 +686,26 @@ export function OrderHistoryDialog({
     !!form &&
     !!o &&
     (form.homeDelivery !== Boolean(o.homeDelivery) || form.address.trim() !== (o.address ?? "").trim());
-  /** Đổi địa chỉ/GTN, hoặc đơn GTN phí đang 0 (lỗi tạo cũ) → hỏi lại Ahamove / áp mức tối thiểu. */
+  /** Đổi địa chỉ/GTN, áp giá Aha, hoặc đơn GTN phí đang 0 (lỗi tạo cũ) → hỏi lại Ahamove / áp mức tối thiểu. */
   const needDoorQuote =
     !!editing &&
     !!form?.homeDelivery &&
     !!o &&
-    (doorChanged || ((o.deliveryFee ?? 0) <= 0 && form.address.trim().length > 0));
+    (doorChanged ||
+      (canAhaDoorPrice && useAhaDeliveryPrice) ||
+      ((o.deliveryFee ?? 0) <= 0 && form.address.trim().length > 0));
   const doorFeeRules = useStore((s) => s.doorFees);
-  /** Phí giao tận nơi theo bảng Phụ phí (cân × km), km lấy từ Ahamove — giống máy chủ tính khi lưu. */
+  /** Phí GTN: bảng phụ phí × km Aha, hoặc total_price Aha khi tích «Áp giá Aha». */
   const previewDelivery = useMemo(() => {
     if (!editing || !form || !o) return null;
     if (!form.homeDelivery) return 0;
+    const ahaOn = canAhaDoorPrice && useAhaDeliveryPrice;
+    if (ahaOn) {
+      if (doorQuote.price != null && doorQuote.price > 0) return Math.round(doorQuote.price);
+      const existing = o.deliveryFee ?? 0;
+      if (!form.address.trim()) return doorChanged ? 0 : existing;
+      return Math.max(existing, VAGUE_DOOR_FEE);
+    }
     if (doorQuote.km != null && doorQuote.km > 0) {
       const kg = sumPackageChargeKg(form.packages, o.weightKg ?? 0);
       return calcHomeDoorFees({ chargeKg: kg || 1, homeDelivery: true, deliveryKm: doorQuote.km }).deliveryFee;
@@ -704,7 +716,18 @@ export function OrderHistoryDialog({
     // Chưa ra km (hoặc đơn cũ phí 0) → tạm 50k như tạo đơn NV/khách.
     return Math.max(existing, VAGUE_DOOR_FEE);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, form, o, doorChanged, needDoorQuote, doorQuote.km, doorFeeRules]);
+  }, [
+    editing,
+    form,
+    o,
+    doorChanged,
+    needDoorQuote,
+    doorQuote.km,
+    doorQuote.price,
+    doorFeeRules,
+    canAhaDoorPrice,
+    useAhaDeliveryPrice,
+  ]);
   useEffect(() => {
     if (!editing || !form?.homeDelivery || !o || !needDoorQuote) {
       setDoorQuote({ price: null, km: null, loading: false, error: "" });
@@ -810,6 +833,7 @@ export function OrderHistoryDialog({
     if (!o) return;
     setForm(formFromOrder(o, offices));
     setDoorQuote({ price: null, km: null, loading: false, error: "" });
+    setUseAhaDeliveryPrice(false);
     setEditing(true);
   };
 
@@ -817,6 +841,7 @@ export function OrderHistoryDialog({
     setEditing(false);
     setForm(null);
     setDoorQuote({ price: null, km: null, loading: false, error: "" });
+    setUseAhaDeliveryPrice(false);
   };
 
   const saveEdit = async () => {
@@ -1360,35 +1385,59 @@ export function OrderHistoryDialog({
                     </>
                   ) : editing && form && editFields.homeDelivery ? (
                     <>
-                      <label
-                        className="lab"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 8,
-                          minHeight: 40,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <span className="ms" aria-hidden="true">
-                          location_on
-                        </span>
-                        Giao tận nơi
-                        <Switch
-                          checked={form.homeDelivery}
-                          onCheckedChange={(v) => {
-                            if (v && o.doorCancelAt) {
-                              toast.error("Đơn đã huỷ giao tận nơi — không bật lại");
-                              return;
-                            }
-                            if (!v && o.homeDelivery && senderPaidDoorFee(o)) {
-                              toast.error("Dùng nút Huỷ giao tận nơi — không tắt bằng công tắc");
-                              return;
-                            }
-                            setForm({ ...form, homeDelivery: v });
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                        <label
+                          className="lab"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            minHeight: 40,
+                            cursor: "pointer",
                           }}
-                        />
-                      </label>
+                        >
+                          <span className="ms" aria-hidden="true">
+                            location_on
+                          </span>
+                          Giao tận nơi
+                          <Switch
+                            checked={form.homeDelivery}
+                            onCheckedChange={(v) => {
+                              if (v && o.doorCancelAt) {
+                                toast.error("Đơn đã huỷ giao tận nơi — không bật lại");
+                                return;
+                              }
+                              if (!v && o.homeDelivery && senderPaidDoorFee(o)) {
+                                toast.error("Dùng nút Huỷ giao tận nơi — không tắt bằng công tắc");
+                                return;
+                              }
+                              setForm({ ...form, homeDelivery: v });
+                              if (!v) setUseAhaDeliveryPrice(false);
+                            }}
+                          />
+                        </label>
+                        {canAhaDoorPrice ? (
+                          <label
+                            className="lab"
+                            title="Bỏ phụ phí GTN — dùng phí Ahamove ước tính"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                              minHeight: 40,
+                              cursor: form.homeDelivery ? "pointer" : "not-allowed",
+                              opacity: form.homeDelivery ? 1 : 0.5,
+                            }}
+                          >
+                            Áp giá Aha
+                            <Switch
+                              checked={useAhaDeliveryPrice}
+                              disabled={!form.homeDelivery}
+                              onCheckedChange={(v) => setUseAhaDeliveryPrice(Boolean(v))}
+                            />
+                          </label>
+                        ) : null}
+                      </div>
                       {form.homeDelivery || editFields.receiverAddress || o.address ? (
                         <FieldShell label="Địa chỉ giao hàng">
                           {editFields.receiverAddress ? (
@@ -1874,11 +1923,15 @@ export function OrderHistoryDialog({
                     ? "Nhập địa chỉ hoặc dán link Google Maps để hỏi giá Ahamove."
                     : doorQuote.loading
                       ? "Đang hỏi giá Ahamove…"
-                      : doorQuote.km != null
-                        ? `Theo bảng phí tận nơi · ${doorQuote.km.toFixed(2)} km (khoảng cách Ahamove)`
-                        : doorQuote.error
-                          ? `${doorQuote.error} — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`
-                          : `Chưa ra km — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`}
+                      : canAhaDoorPrice && useAhaDeliveryPrice && doorQuote.price != null
+                        ? `Áp giá Aha · ${(doorQuote.price).toLocaleString("vi-VN")}đ${
+                            doorQuote.km != null ? ` · ${doorQuote.km.toFixed(2)} km` : ""
+                          }`
+                        : doorQuote.km != null
+                          ? `Theo bảng phí tận nơi · ${doorQuote.km.toFixed(2)} km (khoảng cách Ahamove)`
+                          : doorQuote.error
+                            ? `${doorQuote.error} — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`
+                            : `Chưa ra km — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`}
                 </p>
               ) : null}
 
