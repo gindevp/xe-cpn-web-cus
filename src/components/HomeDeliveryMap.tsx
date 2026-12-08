@@ -18,6 +18,7 @@ export function HomeDeliveryMap({
   officeLng,
   officeAddress,
   onKmChange,
+  onFeeChange,
   onPinChange,
   showFee = false,
   orderCode,
@@ -35,6 +36,8 @@ export function HomeDeliveryMap({
   officeAddress?: string;
   /** Báo KM Ahamove lên form để tính phí bảng /phu-phi */
   onKmChange?: (km: number | null) => void;
+  /** Phí Ahamove ước tính (total_price) — dùng khi NV chọn áp giá Aha thay phụ phí. */
+  onFeeChange?: (fee: number | null) => void;
   /** GPS pin hiện tại (geocode hoặc kéo tay); null khi chưa định vị được. */
   onPinChange?: (pin: { lat: number; lng: number } | null) => void;
   /** Hiện phí Ahamove ước tính bên cạnh KM. */
@@ -67,6 +70,8 @@ export function HomeDeliveryMap({
   const [bulky, setBulky] = useState(false);
   const onKmChangeRef = useRef(onKmChange);
   onKmChangeRef.current = onKmChange;
+  const onFeeChangeRef = useRef(onFeeChange);
+  onFeeChangeRef.current = onFeeChange;
   const onPinChangeRef = useRef(onPinChange);
   onPinChangeRef.current = onPinChange;
 
@@ -76,6 +81,11 @@ export function HomeDeliveryMap({
 
   const emitKm = (km: number | null) => {
     onKmChangeRef.current?.(km);
+  };
+  const emitFee = (next: number | null) => {
+    const n = next != null && Number.isFinite(next) && next > 0 ? Math.round(next) : null;
+    setFee(n);
+    onFeeChangeRef.current?.(n);
   };
   const officeReady =
     officeLat != null && officeLng != null && !Number.isNaN(Number(officeLat)) && !Number.isNaN(Number(officeLng));
@@ -92,7 +102,12 @@ export function HomeDeliveryMap({
       setKmError(null);
       setKmLoading(false);
       setStatusHint(null);
+      setFee(null);
+      setFeeBefore(null);
+      setPromoCode(null);
+      setVoucherDiscount(null);
       emitKm(null);
+      emitFee(null);
       return;
     }
     if (fixedPin) {
@@ -162,6 +177,7 @@ export function HomeDeliveryMap({
       setKmLoading(false);
       setKmError("Chưa bật API — không gọi Ahamove được");
       emitKm(null);
+      emitFee(null);
       return;
     }
     if (!officeReady) {
@@ -171,6 +187,7 @@ export function HomeDeliveryMap({
       setKmError(null);
       setStatusHint((h) => h ?? "VP chưa có tọa độ — mở Master VP, lưu địa chỉ để có GPS rồi chọn lại VP");
       emitKm(null);
+      emitFee(null);
       return;
     }
     const addr = address.trim();
@@ -180,6 +197,7 @@ export function HomeDeliveryMap({
       setServiceId(null);
       setKmLoading(false);
       emitKm(null);
+      emitFee(null);
       return;
     }
     if (pinning && !pinReady) {
@@ -210,12 +228,12 @@ export function HomeDeliveryMap({
             setKmError(msg);
             setStatusHint(msg);
             emitKm(null);
+            emitFee(null);
             toastKey(`km-empty:${pinReady ? `${lat},${lng}` : addr}`, msg);
             return;
           }
           setDistanceKm(km);
           setServiceId(r.serviceId ?? null);
-          setFee(r.totalPrice != null ? Number(r.totalPrice) : null);
           setFeeBefore(r.totalPriceBeforePromo != null ? Number(r.totalPriceBeforePromo) : null);
           setPromoCode(r.promoCode?.trim() || null);
           setVoucherDiscount(r.voucherDiscount != null ? Number(r.voucherDiscount) : null);
@@ -224,6 +242,7 @@ export function HomeDeliveryMap({
           setPinError(null);
           setStatusHint(pinReady ? null : "KM theo địa chỉ Ahamove (OSM không định vị được)");
           emitKm(km);
+          emitFee(r.totalPrice != null ? Number(r.totalPrice) : null);
           toastKey(
             `km-ok:${pinReady ? `${lat},${lng}` : addr}:${km}`,
             `Khoảng cách ${label}: ${km.toFixed(2)} km`,
@@ -237,6 +256,7 @@ export function HomeDeliveryMap({
           setKmError(msg);
           setStatusHint(msg);
           emitKm(null);
+          emitFee(null);
           toastKey(`km-fail:${pinReady ? `${lat},${lng}` : addr}:${msg}`, msg);
         })
         .finally(() => setKmLoading(false));
