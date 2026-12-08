@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/revenue-api";
 import { assignedOfficeCode, hasAllOfficeScope } from "@/lib/office-scope";
 import { ExportFormatButton } from "@/components/ExportFormatButton";
+import { DataLoadingMask, FilterLoadingChip } from "@/components/DataLoadingMask";
 import { downloadExcel, type ExportFormat } from "@/lib/csv";
 import { toast } from "sonner";
 
@@ -413,149 +414,159 @@ function Page() {
             options={KIND_OPTIONS}
           />
         </div>
+        <div className="field" style={{ justifyContent: "flex-end" }}>
+          <span className="l">&nbsp;</span>
+          <FilterLoadingChip loading={loading || (allScope && chartLoading)} />
+        </div>
       </div>
 
       <section className="card stack">
         <VpRevenueIntro />
 
-        {(allScope ? chartLoading : loading) && !bars.length ? (
-          <div className="empty">
-            <h3 className="group-title">Đang tải…</h3>
-          </div>
-        ) : !bars.length && !focusBar ? (
-          <div className="empty">
-            <h3 className="group-title">Chưa có doanh thu theo văn phòng</h3>
-          </div>
-        ) : !focusBar ? (
-          <>
-            <div className="rev-total num">
-              <span className="hero">{fmtRev(allTotal)}</span>
-              <span className="lab muted">tổng {bars.length} văn phòng</span>
+        <DataLoadingMask
+          loading={allScope ? chartLoading : loading}
+          label="Đang cập nhật doanh thu VP…"
+          minHeight={bars.length || focusBar ? undefined : 120}
+        >
+          {(allScope ? chartLoading : loading) && !bars.length && !focusBar ? (
+            <div className="empty">
+              <h3 className="group-title">Đang tải…</h3>
             </div>
-            <div className="rev-list num">
-              {bars.map((b, i) => (
-                <button
-                  key={b.code || b.name}
-                  type="button"
-                  className="rev-row"
-                  aria-label={`Xem ${b.name}: ${fmtRev(b.total)}`}
-                  onClick={() => pickOffice(b.code)}
-                >
-                  <span className="rev-rank">{i + 1}</span>
-                  <span className="rev-name">{b.name}</span>
-                  <span className="rev-val">
-                    <b>{fmtRev(b.total)}</b>
-                    <span className="muted">{pctText(b.total / allTotal)}</span>
-                  </span>
-                  <span className="rev-track" aria-hidden="true">
-                    <i style={{ width: `${((b.total / bars[0].total) * 100).toFixed(1)}%` }} />
-                  </span>
-                </button>
-              ))}
+          ) : !bars.length && !focusBar ? (
+            <div className="empty">
+              <h3 className="group-title">Chưa có doanh thu theo văn phòng</h3>
             </div>
-          </>
-        ) : (
-          <div className="rev-one num">
-            <div className="rev-sum">
-              <div className="rev-hero">
-                <div style={{ minWidth: 0 }}>
-                  <div className="rev-vp lab">
-                    <span className="ms fill" aria-hidden="true">
-                      location_on
+          ) : !focusBar ? (
+            <>
+              <div className="rev-total num">
+                <span className="hero">{fmtRev(allTotal)}</span>
+                <span className="lab muted">tổng {bars.length} văn phòng</span>
+              </div>
+              <div className="rev-list num">
+                {bars.map((b, i) => (
+                  <button
+                    key={b.code || b.name}
+                    type="button"
+                    className="rev-row"
+                    aria-label={`Xem ${b.name}: ${fmtRev(b.total)}`}
+                    onClick={() => pickOffice(b.code)}
+                  >
+                    <span className="rev-rank">{i + 1}</span>
+                    <span className="rev-name">{b.name}</span>
+                    <span className="rev-val">
+                      <b>{fmtRev(b.total)}</b>
+                      <span className="muted">{pctText(b.total / allTotal)}</span>
                     </span>
-                    {focusBar.name}
+                    <span className="rev-track" aria-hidden="true">
+                      <i style={{ width: `${((b.total / bars[0].total) * 100).toFixed(1)}%` }} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="rev-one num">
+              <div className="rev-sum">
+                <div className="rev-hero">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="rev-vp lab">
+                      <span className="ms fill" aria-hidden="true">
+                        location_on
+                      </span>
+                      {focusBar.name}
+                    </div>
+                    <div className="hero">{fmtRev(focusBar.total)}</div>
+                    <div className="small muted">doanh thu trong kỳ</div>
                   </div>
-                  <div className="hero">{fmtRev(focusBar.total)}</div>
-                  <div className="small muted">doanh thu trong kỳ</div>
+                  <OfficeIll />
                 </div>
-                <OfficeIll />
-              </div>
-              <div className="rev-donut-row">
-                <svg
-                  className="rev-donut"
-                  viewBox="0 0 36 36"
-                  role="img"
-                  aria-label={`Chiếm ${pctText(sharePct(focusBar.total))} doanh thu toàn hệ thống`}
-                >
-                  <circle className="donut-bg" cx="18" cy="18" r="15.5" pathLength={100} />
-                  <circle
-                    className="donut-val"
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    pathLength={100}
-                    strokeDasharray={`${(sharePct(focusBar.total) * 100).toFixed(1)} 100`}
-                  />
-                </svg>
-                <div>
-                  <div className="rev-stat">{pctText(sharePct(focusBar.total))}</div>
-                  <div className="small muted">doanh thu toàn hệ thống</div>
-                </div>
-              </div>
-              <div className="rev-tiles">
-                <div className="rev-tile">
-                  <span className="rev-ic" aria-hidden="true">
-                    <span className="ms fill">emoji_events</span>
-                  </span>
+                <div className="rev-donut-row">
+                  <svg
+                    className="rev-donut"
+                    viewBox="0 0 36 36"
+                    role="img"
+                    aria-label={`Chiếm ${pctText(sharePct(focusBar.total))} doanh thu toàn hệ thống`}
+                  >
+                    <circle className="donut-bg" cx="18" cy="18" r="15.5" pathLength={100} />
+                    <circle
+                      className="donut-val"
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      pathLength={100}
+                      strokeDasharray={`${(sharePct(focusBar.total) * 100).toFixed(1)} 100`}
+                    />
+                  </svg>
                   <div>
-                    <div className="small muted">Xếp hạng</div>
-                    <div className="rev-stat">
-                      {focusRank >= 0 ? focusRank + 1 : "—"}
-                      <span className="muted">/{bars.length}</span>
+                    <div className="rev-stat">{pctText(sharePct(focusBar.total))}</div>
+                    <div className="small muted">doanh thu toàn hệ thống</div>
+                  </div>
+                </div>
+                <div className="rev-tiles">
+                  <div className="rev-tile">
+                    <span className="rev-ic" aria-hidden="true">
+                      <span className="ms fill">emoji_events</span>
+                    </span>
+                    <div>
+                      <div className="small muted">Xếp hạng</div>
+                      <div className="rev-stat">
+                        {focusRank >= 0 ? focusRank + 1 : "—"}
+                        <span className="muted">/{bars.length}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rev-tile">
+                    <span className="rev-ic" aria-hidden="true">
+                      <span className="ms fill">inventory_2</span>
+                    </span>
+                    <div>
+                      <div className="small muted">Số đơn</div>
+                      <div className="rev-stat">{focusBar.orders.toLocaleString("vi-VN")}</div>
                     </div>
                   </div>
                 </div>
-                <div className="rev-tile">
-                  <span className="rev-ic" aria-hidden="true">
-                    <span className="ms fill">inventory_2</span>
-                  </span>
-                  <div>
-                    <div className="small muted">Số đơn</div>
-                    <div className="rev-stat">{focusBar.orders.toLocaleString("vi-VN")}</div>
-                  </div>
+              </div>
+              <div className="rev-mix">
+                <div className="rev-mix-head">
+                  <h3 className="lab" style={{ margin: 0, fontWeight: 600 }}>
+                    Cơ cấu doanh thu
+                  </h3>
+                  <button type="button" className="link-plain" onClick={() => pickOffice("")}>
+                    <span className="ms" aria-hidden="true" style={{ fontSize: 16 }}>
+                      arrow_back
+                    </span>
+                    Xem tất cả VP
+                  </button>
                 </div>
+                {focusTotals
+                  ? MIX_META.map((m) => {
+                      const raw = Number(focusTotals[m.key] ?? 0);
+                      const val = m.minus ? -Math.abs(raw) : raw;
+                      const share = Math.abs(val) / goodsBase;
+                      return (
+                        <div key={m.key} className={`rev-row static${m.minus ? " minus" : ""}`}>
+                          <span className="rev-ic sm" aria-hidden="true">
+                            <span className="ms">{m.icon}</span>
+                          </span>
+                          <span className="rev-name">{m.name}</span>
+                          <span className="rev-val">
+                            <b>
+                              {val < 0 ? "−" : ""}
+                              {fmtRev(val)}
+                            </b>
+                            <span className="muted">{pctText(share)}</span>
+                          </span>
+                          <span className="rev-track" aria-hidden="true">
+                            <i style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }} />
+                          </span>
+                        </div>
+                      );
+                    })
+                  : null}
               </div>
             </div>
-            <div className="rev-mix">
-              <div className="rev-mix-head">
-                <h3 className="lab" style={{ margin: 0, fontWeight: 600 }}>
-                  Cơ cấu doanh thu
-                </h3>
-                <button type="button" className="link-plain" onClick={() => pickOffice("")}>
-                  <span className="ms" aria-hidden="true" style={{ fontSize: 16 }}>
-                    arrow_back
-                  </span>
-                  Xem tất cả VP
-                </button>
-              </div>
-              {focusTotals
-                ? MIX_META.map((m) => {
-                    const raw = Number(focusTotals[m.key] ?? 0);
-                    const val = m.minus ? -Math.abs(raw) : raw;
-                    const share = Math.abs(val) / goodsBase;
-                    return (
-                      <div key={m.key} className={`rev-row static${m.minus ? " minus" : ""}`}>
-                        <span className="rev-ic sm" aria-hidden="true">
-                          <span className="ms">{m.icon}</span>
-                        </span>
-                        <span className="rev-name">{m.name}</span>
-                        <span className="rev-val">
-                          <b>
-                            {val < 0 ? "−" : ""}
-                            {fmtRev(val)}
-                          </b>
-                          <span className="muted">{pctText(share)}</span>
-                        </span>
-                        <span className="rev-track" aria-hidden="true">
-                          <i style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }} />
-                        </span>
-                      </div>
-                    );
-                  })
-                : null}
-            </div>
-          </div>
-        )}
+          )}
+        </DataLoadingMask>
       </section>
 
       <section className="card stack">
@@ -564,71 +575,104 @@ function Page() {
             <span className="ms">receipt_long</span>
           </span>
           Doanh thu theo đơn
+          {rows.length ? (
+            <span className="lab muted" style={{ marginLeft: 8, fontWeight: 400 }}>
+              {rows.length.toLocaleString("vi-VN")} đơn
+            </span>
+          ) : null}
         </h2>
 
-        {!rows.length ? (
-          <div className="empty">
-            <h3 className="group-title">
-              {loading ? "Đang tải…" : "Không có doanh thu trong khoảng lọc."}
-            </h3>
-          </div>
-        ) : (
-          <>
-            <div className="scroller">
-              <table
-                className="tbl sticky-1 sticky-last"
-                style={{ ["--tbl-min" as string]: "1360px" }}
-              >
-                <thead>
-                  <tr>
-                    <th>Mã đơn</th>
-                    <th>Ngày tạo</th>
-                    <th>Văn phòng</th>
-                    {MONEY_COLS.filter((c) => c.key !== "total").map((c) => (
-                      <th key={c.key} className="r">
-                        {c.label}
-                      </th>
-                    ))}
-                    {COST_COLS.map((c) => (
-                      <th key={c.key} className="r">
-                        {c.label}
-                      </th>
-                    ))}
-                    <th className="r">Tổng doanh thu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.map((r) => (
-                    <tr key={`${r.orderCode}-${r.source}-${r.receiptCode ?? ""}`}>
-                      <td>
-                        <OrderCodeLink code={r.orderCode} className="code" />
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{vnDate(r.createdAt)}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        <div>{r.officeName}</div>
-                        <div className="muted" style={{ fontSize: 11 }}>
-                          {sourceLabel(r)}
-                        </div>
-                      </td>
+        <DataLoadingMask loading={loading} label="Đang cập nhật danh sách đơn…" minHeight={140}>
+          {!rows.length ? (
+            <div className="empty">
+              <h3 className="group-title">
+                {loading ? "Đang tải…" : "Không có doanh thu trong khoảng lọc."}
+              </h3>
+            </div>
+          ) : (
+            <>
+              <div className="scroller">
+                <table
+                  className="tbl sticky-1 sticky-last"
+                  style={{ ["--tbl-min" as string]: "1360px" }}
+                >
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Ngày tạo</th>
+                      <th>Văn phòng</th>
                       {MONEY_COLS.filter((c) => c.key !== "total").map((c) => (
-                        <td key={c.key} className={`r${Number(r[c.key] ?? 0) ? "" : " muted"}`}>
-                          {Number(r[c.key] ?? 0) ? money(r[c.key]) : "—"}
-                        </td>
+                        <th key={c.key} className="r">
+                          {c.label}
+                        </th>
                       ))}
                       {COST_COLS.map((c) => (
-                        <td key={c.key} className={`r${Number(r[c.key] ?? 0) ? "" : " muted"}`}>
-                          {Number(r[c.key] ?? 0) ? money(r[c.key]) : "—"}
-                        </td>
+                        <th key={c.key} className="r">
+                          {c.label}
+                        </th>
                       ))}
-                      <td className="r main">{money(r.total)}</td>
+                      <th className="r">Tổng doanh thu</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <TablePagination pager={pager} />
-          </>
-        )}
+                  </thead>
+                  <tbody>
+                    {pageRows.map((r) => (
+                      <tr key={`${r.orderCode}-${r.source}-${r.receiptCode ?? ""}`}>
+                        <td>
+                          <OrderCodeLink code={r.orderCode} className="code" />
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>{vnDate(r.createdAt)}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <div>{r.officeName}</div>
+                          <div className="muted" style={{ fontSize: 11 }}>
+                            {sourceLabel(r)}
+                          </div>
+                        </td>
+                        {MONEY_COLS.filter((c) => c.key !== "total").map((c) => (
+                          <td key={c.key} className={`r${Number(r[c.key] ?? 0) ? "" : " muted"}`}>
+                            {Number(r[c.key] ?? 0) ? money(r[c.key]) : "—"}
+                          </td>
+                        ))}
+                        {COST_COLS.map((c) => (
+                          <td key={c.key} className={`r${Number(r[c.key] ?? 0) ? "" : " muted"}`}>
+                            {Number(r[c.key] ?? 0) ? money(r[c.key]) : "—"}
+                          </td>
+                        ))}
+                        <td className="r main">{money(r.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {report ? (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={3}>
+                          Tổng ({rows.length.toLocaleString("vi-VN")} đơn đã lọc)
+                        </td>
+                        {MONEY_COLS.filter((c) => c.key !== "total").map((c) => (
+                          <td
+                            key={c.key}
+                            className={`r${Number(report.totals[c.key] ?? 0) ? "" : " muted"}`}
+                          >
+                            {Number(report.totals[c.key] ?? 0) ? money(report.totals[c.key]) : "—"}
+                          </td>
+                        ))}
+                        {COST_COLS.map((c) => {
+                          const fee = uniqueShippingFee(rows);
+                          return (
+                            <td key={c.key} className={`r${fee ? "" : " muted"}`}>
+                              {fee ? money(fee) : "—"}
+                            </td>
+                          );
+                        })}
+                        <td className="r main">{money(report.totals.total)}</td>
+                      </tr>
+                    </tfoot>
+                  ) : null}
+                </table>
+              </div>
+              <TablePagination pager={pager} />
+            </>
+          )}
+        </DataLoadingMask>
       </section>
     </div>
   );

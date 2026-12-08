@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useStore } from "@/lib/store";
 import { ExportFormatButton } from "@/components/ExportFormatButton";
+import { DataLoadingMask, FilterLoadingChip } from "@/components/DataLoadingMask";
 import { downloadExcelSheets, type ExportFormat } from "@/lib/csv";
 import {
   countsTotal,
@@ -337,7 +338,9 @@ function Page() {
             <SearchableSelect value={login} onValueChange={setLogin} options={staffOptions} />
           </div>
           <ExportFormatButton disabled={!data || !viewStaff.length || loading} onExport={exportExcel} />
-          {loading ? <span className="text-xs text-muted-foreground pb-2">Đang tải…</span> : null}
+          <div className="pb-2">
+            <FilterLoadingChip loading={loading} />
+          </div>
         </div>
 
         <p className="mt-3 text-xs text-muted-foreground leading-relaxed">
@@ -393,130 +396,136 @@ function Page() {
       {!data && !loading && <EmptyState>Chọn khoảng ngày để xem thao tác.</EmptyState>}
 
       {tab === "TONG" && (
-        <div className="rounded-xl border overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 sticky top-0">
-              <tr>
-                <th className="text-left p-2 w-10">#</th>
-                <th className="text-left p-2">Nhân viên</th>
-                <th className="text-left p-2">VP</th>
-                {COLS.map((c) => (
-                  <th key={c.key} className="text-right p-2 whitespace-nowrap" title={c.hint}>
-                    {c.label}
-                  </th>
-                ))}
-                <th className="text-right p-2">Tổng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tongPage.pageRows.map((r, i) => (
-                <tr key={r.staff.login} className="border-t">
-                  <td className="p-2 text-muted-foreground">{tongPage.pager.start + i + 1}</td>
-                  <td className="p-2">
-                    <div className="font-medium">{staffName(r.staff)}</div>
-                    <div className="text-xs text-muted-foreground">{r.staff.login}</div>
-                  </td>
-                  <td className="p-2 text-muted-foreground">{r.staff.officeCode ?? "—"}</td>
-                  {COLS.map((c) => (
-                    <td key={c.key} className="p-2 text-right tabular-nums">
-                      {fmtN(r.totals[c.key] ?? 0)}
-                    </td>
-                  ))}
-                  <td className="p-2 text-right font-medium tabular-nums">{fmtN(countsTotal(r.totals))}</td>
-                </tr>
-              ))}
-              {!tongPage.pageRows.length && (
+        <DataLoadingMask loading={loading} label="Đang cập nhật báo cáo…" minHeight={160}>
+          <div className="rounded-xl border overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 sticky top-0">
                 <tr>
-                  <td colSpan={3 + COLS.length + 1} className="p-6 text-center text-muted-foreground">
-                    {loading ? "Đang tải…" : "Không có thao tác trong kỳ."}
-                  </td>
+                  <th className="text-left p-2 w-10">#</th>
+                  <th className="text-left p-2">Nhân viên</th>
+                  <th className="text-left p-2">VP</th>
+                  {COLS.map((c) => (
+                    <th key={c.key} className="text-right p-2 whitespace-nowrap" title={c.hint}>
+                      {c.label}
+                    </th>
+                  ))}
+                  <th className="text-right p-2">Tổng</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-          <TablePagination pager={tongPage.pager} />
-        </div>
+              </thead>
+              <tbody>
+                {tongPage.pageRows.map((r, i) => (
+                  <tr key={r.staff.login} className="border-t">
+                    <td className="p-2 text-muted-foreground">{tongPage.pager.start + i + 1}</td>
+                    <td className="p-2">
+                      <div className="font-medium">{staffName(r.staff)}</div>
+                      <div className="text-xs text-muted-foreground">{r.staff.login}</div>
+                    </td>
+                    <td className="p-2 text-muted-foreground">{r.staff.officeCode ?? "—"}</td>
+                    {COLS.map((c) => (
+                      <td key={c.key} className="p-2 text-right tabular-nums">
+                        {fmtN(r.totals[c.key] ?? 0)}
+                      </td>
+                    ))}
+                    <td className="p-2 text-right font-medium tabular-nums">{fmtN(countsTotal(r.totals))}</td>
+                  </tr>
+                ))}
+                {!tongPage.pageRows.length && (
+                  <tr>
+                    <td colSpan={3 + COLS.length + 1} className="p-6 text-center text-muted-foreground">
+                      {loading ? "Đang tải…" : "Không có thao tác trong kỳ."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <TablePagination pager={tongPage.pager} />
+          </div>
+        </DataLoadingMask>
       )}
 
       {tab === "NGAY" && (
-        <div className="rounded-xl border overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 sticky top-0">
-              <tr>
-                <th className="text-left p-2">Ngày</th>
-                <th className="text-left p-2">Nhân viên</th>
-                {COLS.map((c) => (
-                  <th key={c.key} className="text-right p-2 whitespace-nowrap" title={c.hint}>
-                    {c.label}
-                  </th>
-                ))}
-                <th className="text-right p-2">Tổng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ngayPage.pageRows.map((r) => (
-                <tr key={`${r.staff.login}-${r.day}`} className="border-t">
-                  <td className="p-2 whitespace-nowrap">{viDay(r.day)}</td>
-                  <td className="p-2">
-                    {staffName(r.staff)}{" "}
-                    <span className="text-xs text-muted-foreground">({r.staff.login})</span>
-                  </td>
-                  {COLS.map((c) => (
-                    <td key={c.key} className="p-2 text-right tabular-nums">
-                      {fmtN(r.counts[c.key] ?? 0)}
-                    </td>
-                  ))}
-                  <td className="p-2 text-right font-medium tabular-nums">{fmtN(countsTotal(r.counts))}</td>
-                </tr>
-              ))}
-              {!ngayPage.pageRows.length && (
+        <DataLoadingMask loading={loading} label="Đang cập nhật báo cáo…" minHeight={160}>
+          <div className="rounded-xl border overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 sticky top-0">
                 <tr>
-                  <td colSpan={2 + COLS.length + 1} className="p-6 text-center text-muted-foreground">
-                    {loading ? "Đang tải…" : "Không có dòng theo ngày."}
-                  </td>
+                  <th className="text-left p-2">Ngày</th>
+                  <th className="text-left p-2">Nhân viên</th>
+                  {COLS.map((c) => (
+                    <th key={c.key} className="text-right p-2 whitespace-nowrap" title={c.hint}>
+                      {c.label}
+                    </th>
+                  ))}
+                  <th className="text-right p-2">Tổng</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-          <TablePagination pager={ngayPage.pager} />
-        </div>
+              </thead>
+              <tbody>
+                {ngayPage.pageRows.map((r) => (
+                  <tr key={`${r.staff.login}-${r.day}`} className="border-t">
+                    <td className="p-2 whitespace-nowrap">{viDay(r.day)}</td>
+                    <td className="p-2">
+                      {staffName(r.staff)}{" "}
+                      <span className="text-xs text-muted-foreground">({r.staff.login})</span>
+                    </td>
+                    {COLS.map((c) => (
+                      <td key={c.key} className="p-2 text-right tabular-nums">
+                        {fmtN(r.counts[c.key] ?? 0)}
+                      </td>
+                    ))}
+                    <td className="p-2 text-right font-medium tabular-nums">{fmtN(countsTotal(r.counts))}</td>
+                  </tr>
+                ))}
+                {!ngayPage.pageRows.length && (
+                  <tr>
+                    <td colSpan={2 + COLS.length + 1} className="p-6 text-center text-muted-foreground">
+                      {loading ? "Đang tải…" : "Không có dòng theo ngày."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <TablePagination pager={ngayPage.pager} />
+          </div>
+        </DataLoadingMask>
       )}
 
       {tab === "ACTION" && (
-        <div className="rounded-xl border overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 sticky top-0">
-              <tr>
-                <th className="text-left p-2">Ngày</th>
-                <th className="text-left p-2">TK</th>
-                <th className="text-left p-2">Bucket</th>
-                <th className="text-left p-2">Action</th>
-                <th className="text-right p-2">Đơn</th>
-                <th className="text-right p-2">Event</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actionPage.pageRows.map((a, i) => (
-                <tr key={`${a.login}-${a.day}-${a.action}-${i}`} className="border-t">
-                  <td className="p-2 whitespace-nowrap">{viDay(a.day)}</td>
-                  <td className="p-2">{a.login}</td>
-                  <td className="p-2 text-muted-foreground">{a.bucket}</td>
-                  <td className="p-2 font-mono text-xs">{a.action}</td>
-                  <td className="p-2 text-right tabular-nums">{fmtN(a.distinctOrders)}</td>
-                  <td className="p-2 text-right tabular-nums">{fmtN(a.eventCount)}</td>
-                </tr>
-              ))}
-              {!actionPage.pageRows.length && (
+        <DataLoadingMask loading={loading} label="Đang cập nhật báo cáo…" minHeight={160}>
+          <div className="rounded-xl border overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 sticky top-0">
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                    {loading ? "Đang tải…" : "Không có chi tiết action."}
-                  </td>
+                  <th className="text-left p-2">Ngày</th>
+                  <th className="text-left p-2">TK</th>
+                  <th className="text-left p-2">Bucket</th>
+                  <th className="text-left p-2">Action</th>
+                  <th className="text-right p-2">Đơn</th>
+                  <th className="text-right p-2">Event</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-          <TablePagination pager={actionPage.pager} />
-        </div>
+              </thead>
+              <tbody>
+                {actionPage.pageRows.map((a, i) => (
+                  <tr key={`${a.login}-${a.day}-${a.action}-${i}`} className="border-t">
+                    <td className="p-2 whitespace-nowrap">{viDay(a.day)}</td>
+                    <td className="p-2">{a.login}</td>
+                    <td className="p-2 text-muted-foreground">{a.bucket}</td>
+                    <td className="p-2 font-mono text-xs">{a.action}</td>
+                    <td className="p-2 text-right tabular-nums">{fmtN(a.distinctOrders)}</td>
+                    <td className="p-2 text-right tabular-nums">{fmtN(a.eventCount)}</td>
+                  </tr>
+                ))}
+                {!actionPage.pageRows.length && (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                      {loading ? "Đang tải…" : "Không có chi tiết action."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <TablePagination pager={actionPage.pager} />
+          </div>
+        </DataLoadingMask>
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ChevronDown, Download, Info } from "lucide-react";
+import { DataLoadingMask, FilterLoadingChip } from "@/components/DataLoadingMask";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { isAdminRole } from "@/lib/office-scope";
@@ -38,7 +39,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useStore, type OrderX } from "@/lib/store";
 import { ExportFormatButton } from "@/components/ExportFormatButton";
 import { downloadExcel, type ExportFormat } from "@/lib/csv";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { isApiEnabled } from "@/lib/api/client";
 import {
   fetchBusinessReport,
@@ -1049,15 +1050,16 @@ function DashboardPage() {
           </section>
         ) : (
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 16 }}>
-            <div
+            <DataLoadingMask
+              loading={reportLoading}
+              label="Đang cập nhật báo cáo…"
+              className="min-w-0"
               style={{
                 flex: "999 1 640px",
-                minWidth: 0,
                 display: "flex",
                 flexDirection: "column",
                 gap: 16,
-                opacity: reportLoading ? 0.6 : 1,
-              }}
+              } as CSSProperties}
             >
               <div className="kpi-groups">
                 <section className="card kg">
@@ -1068,7 +1070,9 @@ function DashboardPage() {
                       </span>
                       Doanh thu
                     </h2>
-                    <span className="kg-note small muted">% so với tháng trước</span>
+                    <span className="kg-note small muted">
+                      {reportLoading ? <FilterLoadingChip loading /> : "% so với tháng trước"}
+                    </span>
                   </div>
                   <div className="kg-grid">
                     <KgCell
@@ -1186,7 +1190,7 @@ function DashboardPage() {
               </div>
 
               <OfficeOrdersChart report={report} loading={reportLoading} />
-            </div>
+            </DataLoadingMask>
 
             <section className="card stack" style={{ flex: "1 1 100%", minWidth: 0, gap: 16 }}>
               <div className="hr-head">
@@ -1236,15 +1240,17 @@ function DashboardPage() {
                       </span>
                     </span>
                   </div>
+                  <FilterLoadingChip loading={hourLoading} />
                 </div>
               </div>
 
+              <DataLoadingMask loading={hourLoading} label="Đang cập nhật theo giờ…" minHeight={180}>
               {hourLoading && !hourReport?.hours?.length ? (
                 <div className="empty">
                   <h3 className="group-title">Đang tải…</h3>
                 </div>
               ) : (
-                <div className="scroller" style={{ opacity: hourLoading ? 0.6 : 1 }}>
+                <div className="scroller">
                   <div className="hr-plot">
                     {stat.buckets.map((b) => {
                       const sH = b.sent ? Math.max(4, Math.round((b.sent / maxBucket) * 170)) : 0;
@@ -1298,6 +1304,7 @@ function DashboardPage() {
                   </div>
                 </div>
               )}
+              </DataLoadingMask>
             </section>
 
             <section className="card stack" style={{ flex: "1 1 100%", minWidth: 0, gap: 16 }}>
@@ -1309,6 +1316,7 @@ function DashboardPage() {
                   Số đơn theo văn phòng / khung giờ
                 </h2>
               </div>
+              <DataLoadingMask loading={hourLoading} label="Đang cập nhật theo giờ…">
               <div className="scroller">
                 <table className="tbl compact vp-hours" style={{ ["--tbl-min" as string]: "1000px" }}>
                   <thead>
@@ -1373,6 +1381,7 @@ function DashboardPage() {
                   </tfoot>
                 </table>
               </div>
+              </DataLoadingMask>
             </section>
 
             {readOnly ? (

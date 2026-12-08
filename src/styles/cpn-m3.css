@@ -325,6 +325,8 @@ dc-import{display:contents}
 .sticky-last th:last-child,.sticky-last td:last-child{position:sticky;right:0;z-index:1}
 .sticky-last td:last-child{background:var(--lowest)}
 .sticky-last tbody tr:hover td:last-child{background:var(--low)}
+.sticky-last tfoot td:last-child{background:var(--low)}
+.tbl tfoot td{padding:12px 10px;background:var(--low);font-weight:600;border-top:1px solid var(--outline-variant,rgba(0,0,0,.12))}
 .veh-btn{width:100%;border:0;color:inherit;text-align:left;font:inherit}
 .veh-btn:hover{background:var(--high)}
 .scrim{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(0 0 0 / .32)}

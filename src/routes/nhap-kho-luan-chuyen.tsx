@@ -7,6 +7,7 @@ import { ProtectedPage } from "@/components/AppShell";
 import { M3PageHeader } from "@/components/M3Page";
 import { M3Sheet, M3SheetClose, M3SheetTitle } from "@/components/m3/M3Sheet";
 import { Section, EmptyState } from "@/components/PageBits";
+import { FilterLoadingChip } from "@/components/DataLoadingMask";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -653,8 +654,8 @@ function Page() {
   // VP nhận quét / nhập kho giao → tab Hàng trên xe của VP gửi tự cập nhật.
   useRefreshOrdersOnMount();
   const ordersLoad = useOrdersLoadState();
-  const loadingMore =
-    ordersLoad.firstPageReady && !ordersLoad.fullyLoaded ? " · đang tải thêm…" : "";
+  const ordersRefreshing = !ordersLoad.fullyLoaded;
+  const loadingMore = ordersLoad.firstPageReady && ordersRefreshing ? " · đang tải thêm…" : "";
 
   const toggleOrderPkgs = (code: string) => {
     setExpandedOrders((prev) => {
@@ -1744,6 +1745,10 @@ function Page() {
         }
         right={
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+            <FilterLoadingChip
+              loading={ordersRefreshing}
+              label={ordersLoad.firstPageReady ? "Đang tải thêm…" : "Đang tải đơn…"}
+            />
             {tab === "TRANSFERRING" && scopedCodes.length > 0 ? (
               <button
                 type="button"

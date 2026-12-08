@@ -54,6 +54,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { OrderCodeLink } from "@/components/OrderHistoryDialog";
 import { OfficeRouteCell } from "@/components/OfficeRouteCell";
+import { DataLoadingMask, FilterLoadingChip } from "@/components/DataLoadingMask";
 import { PodPhotoInput } from "@/components/PodPhotoInput";
 import { ImageLightbox, isViewableImageUrl } from "@/components/ImageLightbox";
 import { ReceiptPayQrDialog } from "@/components/ReceiptPayQrDialog";
@@ -732,9 +733,18 @@ function Page() {
             ]}
           />
         </div>
+        <div className="field" style={{ justifyContent: "flex-end" }}>
+          <span className="l">&nbsp;</span>
+          <FilterLoadingChip loading={!!(apiMode && server.loading)} />
+        </div>
       </div>
 
       <section className="card stack">
+        <DataLoadingMask
+          loading={!!(apiMode && server.loading)}
+          label="Đang tải phiếu thu…"
+          minHeight={rowCount === 0 ? 120 : undefined}
+        >
         {rowCount === 0 ? (
           <EmptyState>
             {apiMode && server.loading ? "Đang tải…" : "Chưa có phiếu thu nào"}
@@ -902,6 +912,7 @@ function Page() {
             <TablePagination pager={pager} />
           </>
         )}
+        </DataLoadingMask>
       </section>
 
       <ReceiptOrdersDialog receipt={detail} onClose={() => setDetail(null)} />
