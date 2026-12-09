@@ -263,7 +263,7 @@ const TABS: { key: Stage; label: string; hint: string; action?: string; next?: S
   {
     key: "DEST_WH_IN",
     label: "Nhập kho giao",
-    hint: "Đơn đã nhập kho tại bưu cục giao, chờ bàn giao shipper đi giao",
+    hint: "Đơn thường: chờ bàn giao shipper đi giao. Đơn HOÀN: đã về kho gửi — trả người gửi tại quầy hoặc giao tận nơi rồi bấm Hoàn thành công (POD).",
     action: "Bàn giao shipper",
     next: "DELIVERING",
   },
@@ -381,7 +381,11 @@ function stageOf(o: Order): Stage | null {
   // Terminal xong / draft: rời pipeline. RETURNING vẫn giữ stage (hoàn trên pipeline chung).
   if (["DELIVERED", "CANCELLED", "RETURNED", "DRAFT"].includes(o.status)) return null;
   const s = (o as Order & { stage?: Stage }).stage;
-  if (o.status === "RETURNING") return s ?? null;
+  if (o.status === "RETURNING") {
+    // Stage cũ REDELIVER_WAIT → hiện cùng tab Giao thất bại (nhập kho giao lại / POD).
+    if (s === "REDELIVER_WAIT") return "FAILED";
+    return s ?? null;
+  }
   // Stage lệch trạng thái (đơn cũ bị ghi đè) → theo trạng thái, tránh đơn thất bại vẫn nằm ở "Đang giao".
   // Tab "Chờ giao lại" đã bỏ: đơn cũ còn stage REDELIVER_WAIT hiện ở Giao thất bại.
   if (o.status === "FAILED_DELIVERY") return "FAILED";
@@ -1044,6 +1048,14 @@ function Page() {
     tab === "FAILED" && (session?.role === "AD" || session?.role === "DH");
   /** Quên quét giao khách / Ahamove mất callback: Admin giao thành công bù từ Nhập kho giao. */
   const canCatchUpDeliver = tab === "DEST_WH_IN" && session?.role === "AD";
+  /** Đơn HOÀN ở Nhập kho giao: AD/DH POD trả người gửi → RETURNED (trước đây chỉ AD «giao bù», ĐP dễ bỏ sót). */
+  const canCompleteReturnPod =
+    tab === "DEST_WH_IN" && (session?.role === "AD" || session?.role === "DH");
+  const selectedReturning = useMemo(() => {
+    if (!canCompleteReturnPod || selected.size === 0) return [] as string[];
+    const st = useStore.getState();
+    return [...selected].filter((code) => st.orders.find((x) => x.code === code)?.status === "RETURNING");
+  }, [canCompleteReturnPod, selected, orders]);
 
   /** Chuyển hoàn về người gửi — POST /return-start; giữ forwardStage trên pipeline chung. */
   const canStartReturn = tab === "WH_IN" || tab === "DEST_WH_IN" || tab === "FAILED";
@@ -1078,7 +1090,8 @@ function Page() {
           stage: nextStage,
           codAmount: 0,
           codFee: 0,
-          ...(tab === "WH_IN" ? { tripCode: undefined } : {}),
+          // Rời chuyến chiều đi khi bắt đầu hoàn (Case A/B đều về kho).
+          tripCode: undefined,
         } as Partial<Order>,
         { eventAction: "RETURN_START", eventDetail: detail },
       );
@@ -1911,6 +1924,16 @@ function Page() {
                 Giao thành công ({selected.size})
               </button>
             )}
+            {canCompleteReturnPod && selectedReturning.length > 0 && (
+              <button
+                type="button"
+                className="btn"
+                title="Đơn đang hoàn đã về kho gửi — xác nhận trả người gửi (POD → hoàn thành công)"
+                onClick={() => deliver(selectedReturning)}
+              >
+                Hoàn thành công / Trả NG ({selectedReturning.length})
+              </button>
+            )}
             {canCatchUpDeliver && (
               <button
                 type="button"
@@ -2375,10 +2398,23 @@ function Page() {
                         ) : null}
                         <td>
                           <div className="act">
+                            {tab === "DEST_WH_IN" &&
+                            canCompleteReturnPod &&
+                            r.status === "RETURNING" ? (
+                              <button
+                                type="button"
+                                className="ok"
+                                title="Xác nhận đã trả hàng cho người gửi"
+                                onClick={() => deliver([r.code])}
+                              >
+                                Trả người gửi
+                              </button>
+                            ) : null}
                             {activeTab.action &&
                             !(tab === "WH_IN" && !canAssignOnWeb) &&
                             !(tab === "DELIVERING" && ahamovePodBlocked(r, session?.role)) &&
-                            !(HANDOVER_TABS.has(tab) && !orderNeedsShipperAssign(r)) ? (
+                            !(HANDOVER_TABS.has(tab) && !orderNeedsShipperAssign(r)) &&
+                            !(tab === "DEST_WH_IN" && r.status === "RETURNING") ? (
                               <button
                                 type="button"
                                 className="ok"
