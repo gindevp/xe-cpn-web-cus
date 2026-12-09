@@ -50,6 +50,8 @@ type DetailRow = {
   photoCount: number;
   checker: string;
   checkedAt: string;
+  /** Đơn đang hoàn — ĐP biết quét/tìm bổ sung trong kho. */
+  returning?: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -89,6 +91,7 @@ function scannerLabel(s: InventoryOrderScan | undefined, fallback: string) {
 function buildRows(
   check: InventoryCheckRow,
   scans: Record<string, InventoryOrderScan>,
+  returningCodes: Set<string>,
 ): DetailRow[] {
   const up = (c: string) => c.trim().toUpperCase();
   const system = new Set(check.systemCodes.map(up));
@@ -110,14 +113,26 @@ function buildRows(
       photoCount: s?.count ?? 0,
       checker: scannerLabel(s, sessionChecker),
       checkedAt: s?.lastScannedAt || check.checkedAt,
+      returning: returningCodes.has(code),
     });
   }
   for (const code of missing) {
-    rows.push({ code, status: "missing", photoCount: 0, checker: "-", checkedAt: check.checkedAt });
+    rows.push({
+      code,
+      status: "missing",
+      photoCount: 0,
+      checker: "-",
+      checkedAt: check.checkedAt,
+      returning: returningCodes.has(code),
+    });
   }
   return rows.sort(
     (a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+      // Thiếu + HOÀN lên trước trong nhóm thiếu
+      (a.status === "missing" && b.status === "missing"
+        ? Number(!!b.returning) - Number(!!a.returning)
+        : 0) ||
       (Date.parse(b.checkedAt) || 0) - (Date.parse(a.checkedAt) || 0) ||
       a.code.localeCompare(b.code),
   );
@@ -136,6 +151,14 @@ export function InventoryCheckDetail({
   const [status, setStatus] = useState<"all" | RowStatus>("all");
   const [photoOrder, setPhotoOrder] = useState<string | null>(null);
   const offices = useStore((s) => s.offices);
+  const storeOrders = useStore((s) => s.orders);
+  const returningCodes = useMemo(() => {
+    const set = new Set<string>();
+    for (const o of storeOrders) {
+      if (o.status === "RETURNING") set.add(o.code.trim().toUpperCase());
+    }
+    return set;
+  }, [storeOrders]);
   const officeLabel =
     offices.find((o) => o.code === check.officeCode)?.name ?? officeName(check.officeCode);
 
@@ -152,7 +175,7 @@ export function InventoryCheckDetail({
     };
   }, [check.id]);
 
-  const allRows = useMemo(() => buildRows(check, scans), [check, scans]);
+  const allRows = useMemo(() => buildRows(check, scans, returningCodes), [check, scans, returningCodes]);
   const counts = useMemo(() => {
     const c = { checked: 0, missing: 0, extra: 0 };
     for (const r of allRows) c[r.status] += 1;
@@ -365,7 +388,18 @@ export function InventoryCheckDetail({
                     return (
                       <tr key={r.code}>
                         <td>
-                          <OrderCodeLink code={r.code} />
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <OrderCodeLink code={r.code} />
+                            {r.returning ? (
+                              <span
+                                className="tag warn"
+                                title="Đơn đang hoàn — tìm trong kho / quét bổ sung"
+                                style={{ fontWeight: 700 }}
+                              >
+                                HOÀN
+                              </span>
+                            ) : null}
+                          </span>
                         </td>
                         <td className="muted">
                           {r.photoCount > 0 ? (
