@@ -380,18 +380,12 @@ function Page() {
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
-            <span className="ms" aria-hidden="true">
-              calendar_today
-            </span>
           </span>
         </label>
         <label className="field">
           <span className="l">Đến ngày</span>
           <span className="box input-box">
             <input className="num" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-            <span className="ms" aria-hidden="true">
-              calendar_today
-            </span>
           </span>
         </label>
         <div className="field">

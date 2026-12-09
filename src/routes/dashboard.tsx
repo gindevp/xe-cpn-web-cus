@@ -966,9 +966,6 @@ function DashboardPage() {
                     max={to}
                     onChange={(e) => setFrom(e.target.value)}
                   />
-                  <span className="ms" aria-hidden="true">
-                    calendar_today
-                  </span>
                 </span>
               </label>
               <label className="field" style={{ flex: "0 0 160px" }}>
@@ -981,9 +978,6 @@ function DashboardPage() {
                     min={from}
                     onChange={(e) => setTo(e.target.value)}
                   />
-                  <span className="ms" aria-hidden="true">
-                    calendar_today
-                  </span>
                 </span>
               </label>
               <div className="field" style={{ flex: "0 0 180px" }}>
@@ -1235,9 +1229,6 @@ function DashboardPage() {
                         value={hourDate}
                         onChange={(e) => setHourDate(e.target.value)}
                       />
-                      <span className="ms" aria-hidden="true">
-                        calendar_today
-                      </span>
                     </span>
                   </div>
                   <FilterLoadingChip loading={hourLoading} />

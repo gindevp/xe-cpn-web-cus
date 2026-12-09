@@ -576,9 +576,6 @@ function Page() {
                 value={filterDay}
                 onChange={(e) => setFilterDay(e.target.value)}
               />
-              <span className="ms" aria-hidden="true">
-                calendar_today
-              </span>
             </span>
           </label>
           <div className="field">
