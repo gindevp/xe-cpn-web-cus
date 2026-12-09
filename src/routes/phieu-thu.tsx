@@ -115,13 +115,15 @@ type DueOrder = Order & {
 const PORTION_LABEL: Record<ReceiptPortion, string> = {
   SENDER: "Thu phía gửi",
   DELIVERY: "Thu khi giao",
-  PARTNER_FEE: "Phí Ahamove đã trả tài xế",
+  PARTNER_FEE: "Phí ship đã trả",
 };
 
 const portionLabel = (o: { portion?: ReceiptPortion; feeKind?: string }) => {
   if (!o.portion) return "";
   if (o.portion === "PARTNER_FEE" && o.feeKind === "CANCEL_REFUND") return "Hoàn khách đơn huỷ (đã ứng)";
   if (o.portion === "PARTNER_FEE" && o.feeKind === "GRAB") return "Phí Grab đã trả tài xế";
+  if (o.portion === "PARTNER_FEE" && o.feeKind === "EXTERNAL") return "Phí ship ngoài (đã trả shipper)";
+  if (o.portion === "PARTNER_FEE" && o.feeKind === "AHAMOVE") return "Phí Ahamove đã trả tài xế";
   return PORTION_LABEL[o.portion];
 };
 

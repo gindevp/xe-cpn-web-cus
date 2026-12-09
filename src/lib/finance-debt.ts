@@ -368,6 +368,7 @@ const EVENT_LABELS: Record<string, string> = {
   ROUTE_FIX: "Điều chỉnh tuyến",
   STATUS_FIX: "Điều chỉnh trạng thái",
   AHAMOVE_FEE: "Phí Ahamove (trả tiền mặt)",
+  EXTERNAL_FEE: "Phí ship ngoài (trừ phiếu thu)",
   GUEST_FARE_SYNC: "Cập nhật cước",
   INVOICE_ISSUE: "Hoá đơn",
   INVOICE_MARK: "Hoá đơn",

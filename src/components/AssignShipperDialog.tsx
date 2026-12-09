@@ -325,7 +325,8 @@ export function AssignShipperDialog({
                   </span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Số tiền trả shipper ngoài (chi phí). Doanh thu phần này ≈ cước phí − cước ship thực tế
+                  Số tiền trả shipper ngoài — sẽ trừ đúng số này vào phiếu thu của đơn (người gán chịu khoản
+                  trừ). Doanh thu ≈ cước phí − cước ship thực tế
                   {externalMargin != null ? (
                     <>
                       : <span className="font-medium text-foreground">{formatMoney(externalMargin)}đ</span>
