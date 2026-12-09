@@ -2320,12 +2320,24 @@ function Page() {
                           ) : null}
                           <TransferPaidBadge order={r} />
                           <StageTime order={r} tab={tab} />
-                          {isReturnFlow(r) ? (
-                            <span className="tag warn" title="Đơn đang hoàn về người gửi" style={{ fontWeight: 700 }}>
-                              HOÀN
+                          {isReturnFlow(r) || r.homeDelivery ? (
+                            <span className="row-tags" style={{ marginTop: 8, gap: 6 }}>
+                              {isReturnFlow(r) ? (
+                                <span
+                                  className="tag warn"
+                                  title="Đơn đang hoàn về người gửi"
+                                  style={{ fontWeight: 700 }}
+                                >
+                                  HOÀN
+                                </span>
+                              ) : null}
+                              {r.homeDelivery ? (
+                                <span className="tag sm" title="Giao tận nơi">
+                                  Giao tận nơi
+                                </span>
+                              ) : null}
                             </span>
                           ) : null}
-                          {r.homeDelivery ? <span className="sub">Giao tận nơi</span> : null}
                           {(r.partnerCode === "AHAMOVE" || r.partnerCode === "GRAB") &&
                           r.partnerOrderId ? (
                             <AhamoveInfo order={r} />
