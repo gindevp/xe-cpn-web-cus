@@ -888,13 +888,13 @@ function Page() {
       if (!o) continue;
 
       // Đơn đang hoàn: chỉ đổi forwardStage, giữ status RETURNING tới khi POD → RETURNED.
+      // BE setForwardStage ghi OrderEvent — trước đây chỉ patch local nên refresh mất lịch sử.
       if (o.status === "RETURNING") {
-        st.updateOrder(code, {
-          stage: next,
-          updatedAt: at,
-          events: [...(o.events ?? []), { at, by, action: next, detail }],
-        } as Partial<Order>);
-        st.audit({ action: next, entityType: "order", entityId: code, detail: `HOÀN · ${detail}` });
+        void st.updateOrder(
+          code,
+          { stage: next, updatedAt: at } as Partial<Order>,
+          { eventAction: next, eventDetail: `HOÀN · ${detail}` },
+        );
         okCount++;
         continue;
       }
@@ -987,20 +987,35 @@ function Page() {
     if (rest.length) move(rest, "FAILED", "Giao không thành công, trả về bưu cục");
   };
 
-  /** Giao thất bại → Nhập kho giao (AT_DEST): chờ bàn giao shipper / book Ahamove giao lại; BE gọi Auto Call lại. */
+  /** Giao thất bại → Nhập kho giao (AT_DEST): chờ bàn giao shipper / book Ahamove giao lại; BE gọi Auto Call lại.
+   *  Đơn hoàn (RETURNING) cùng tab: chỉ đổi forwardStage → DEST_WH_IN, giữ RETURNING. */
   const redeliverIn = (codes: string[]) => {
     const st = useStore.getState();
     const at = new Date().toISOString();
     let okCount = 0;
+    let skipped = 0;
     for (const code of codes) {
       const o = st.orders.find((x) => x.code === code);
-      if (!o || o.status !== "FAILED_DELIVERY") continue;
-      const tr = st.transitionOrder(
-        code,
-        "AT_DEST",
-        "REDELIVER_IN",
-        "Nhập kho giao lại — chờ bàn giao giao lại",
-      );
+      if (!o) {
+        skipped++;
+        continue;
+      }
+      const detail = "Nhập kho giao lại — chờ bàn giao giao lại";
+      // Đơn đang hoàn nằm tab giao thất bại: không transition status (vẫn RETURNING).
+      if (o.status === "RETURNING") {
+        void st.updateOrder(
+          code,
+          { stage: "DEST_WH_IN", updatedAt: at } as Partial<Order>,
+          { eventAction: "REDELIVER_IN", eventDetail: `HOÀN · ${detail}` },
+        );
+        okCount++;
+        continue;
+      }
+      if (o.status !== "FAILED_DELIVERY") {
+        skipped++;
+        continue;
+      }
+      const tr = st.transitionOrder(code, "AT_DEST", "REDELIVER_IN", detail);
       if (!tr.ok) {
         toast.error(`${code}: ${tr.error}`);
         continue;
@@ -1015,7 +1030,12 @@ function Page() {
     setSelected(new Set());
     if (okCount) {
       toast.success(`Đã nhập kho giao lại ${okCount} đơn · chờ bàn giao ở tab Nhập kho giao`);
+      setTab("DEST_WH_IN");
       void refreshOrdersNow();
+    } else if (skipped || codes.length) {
+      toast.error(
+        "Không nhập kho giao lại được — chỉ áp dụng đơn giao thất bại hoặc đơn đang hoàn ở tab này",
+      );
     }
   };
 
@@ -2300,7 +2320,11 @@ function Page() {
                           ) : null}
                           <TransferPaidBadge order={r} />
                           <StageTime order={r} tab={tab} />
-                          {isReturnFlow(r) ? <span className="sub">HOÀN</span> : null}
+                          {isReturnFlow(r) ? (
+                            <span className="tag warn" title="Đơn đang hoàn về người gửi" style={{ fontWeight: 700 }}>
+                              HOÀN
+                            </span>
+                          ) : null}
                           {r.homeDelivery ? <span className="sub">Giao tận nơi</span> : null}
                           {(r.partnerCode === "AHAMOVE" || r.partnerCode === "GRAB") &&
                           r.partnerOrderId ? (

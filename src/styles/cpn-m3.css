@@ -227,6 +227,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--secondary);outline-
 .kpi-val{font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.3px}
 .tag.warn{background:var(--warning-container);color:var(--on-warning-container)}
 .tag.err{background:var(--error-container);color:var(--on-error-container)}
+/* Tag đơn hoàn — nổi trên danh sách kho */
+.tag.warn[title*="hoàn"],.tag.return{letter-spacing:.02em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-warning-container) 25%,transparent)}
 .mst{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border-radius:12px;background:var(--low)}
 .text-act{height:32px;padding:0 10px;border:0;border-radius:9999px;background:none;color:var(--on-surface-variant);font-size:12px;font-weight:500;white-space:nowrap}
 .text-act:hover{background:rgb(from var(--on-surface) r g b / .08)}
