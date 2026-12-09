@@ -13,6 +13,7 @@ import { isApiEnabled } from "@/lib/api/client";
 import { estimateShipperFare } from "@/lib/pricing";
 import { ahamoveRefundDue } from "@/lib/ahamove";
 import { findOfficeByToken, formatMoney, orderReceiverOffice } from "@/lib/mock-data";
+import { useAuth } from "@/lib/auth";
 import { useStore, type OrderX } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,10 @@ export function AssignShipperDialog({
   /** pickup = shipper VP gửi đi lấy tận nơi. */
   purpose?: "delivery" | "pickup";
 }) {
+  const { session } = useAuth();
   const offices = useStore((s) => s.offices);
+  /** Book ship ngoài: Admin (AD) + Tổng đài (DH) — khớp BE. */
+  const canExternal = session?.role === "AD" || session?.role === "DH";
   const [tab, setTab] = useState<"internal" | "external" | "partner">("internal");
   const [shippers, setShippers] = useState<ShipperDTO[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -108,6 +112,10 @@ export function AssignShipperDialog({
 
   const submitExternal = async () => {
     if (!order || !onExternal) return;
+    if (!canExternal) {
+      toast.error("Chỉ Admin hoặc Tổng đài được book shipper ngoài");
+      return;
+    }
     if (fee == null || fee < 0) {
       toast.error("Đơn chưa có cước tận nơi — kiểm tra địa chỉ / bảng giá");
       return;
@@ -159,16 +167,23 @@ export function AssignShipperDialog({
         ) : null}
         {order ? (
           <Tabs value={tab} onValueChange={(v) => !busy && setTab(v as typeof tab)}>
-            <TabsList className="grid h-auto w-full grid-cols-3 gap-1">
+            <TabsList
+              className={cn(
+                "grid h-auto w-full gap-1",
+                canExternal && onExternal ? "grid-cols-3" : "grid-cols-2",
+              )}
+            >
               <TabsTrigger value="internal" className="text-xs sm:text-sm">
                 Nội bộ
               </TabsTrigger>
               <TabsTrigger value="partner" className="text-xs sm:text-sm">
                 Đối tác vận chuyển
               </TabsTrigger>
-              <TabsTrigger value="external" className="text-xs sm:text-sm">
-                Thuê shipper ngoài
-              </TabsTrigger>
+              {canExternal && onExternal ? (
+                <TabsTrigger value="external" className="text-xs sm:text-sm">
+                  Thuê shipper ngoài
+                </TabsTrigger>
+              ) : null}
             </TabsList>
 
             <TabsContent value="internal" className="space-y-4 pt-2">
