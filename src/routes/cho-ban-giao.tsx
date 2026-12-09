@@ -200,7 +200,16 @@ function Page() {
     },
   );
 
-  const rows = useMemo(() => base.filter((o) => inTab(o, tab)), [base, tab]);
+  const rows = useMemo(() => {
+    const list = base.filter((o) => inTab(o, tab));
+    // Mới tạo trước, cũ sau (theo createdAt).
+    list.sort((a, b) => {
+      const ta = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const tb = b.createdAt ? Date.parse(b.createdAt) : 0;
+      return tb - ta;
+    });
+    return list;
+  }, [base, tab]);
   const { pageRows, pager } = usePagedRows(rows, "cho-ban-giao");
 
   const allChecked = rows.length > 0 && rows.every((r) => selected.has(r.code));
