@@ -17,6 +17,11 @@ export default defineConfig({
     preset: process.env.NITRO_PRESET || undefined,
   },
   vite: {
+    build: {
+      // Tương thích iPhone/Safari từ iOS 14+ & Android WebView cũ (tránh ES2022 `static {}` làm chết JS trên iOS < 16.4)
+      target: ["es2020", "safari14", "ios14", "chrome87", "firefox78"],
+      cssTarget: ["safari14", "ios14", "chrome87", "firefox78"],
+    },
     server: {
       host: true,
       port: 7182,
