@@ -1115,6 +1115,7 @@ export type VolumeReport = {
     answered: number;
     failed: number;
     durationSec: number;
+    totalCost: number;
     hhvn: number;
     vtech: number;
   };
@@ -1142,6 +1143,7 @@ export type VolumeReport = {
     date: string;
     autoCallTotal: number;
     autoCallAnswered: number;
+    autoCallCost: number;
     collectionCount: number;
     collectionAmount: number;
     znsTotal: number;
