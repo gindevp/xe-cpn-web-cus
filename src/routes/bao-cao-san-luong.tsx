@@ -159,7 +159,8 @@ function Page() {
         "Ngày",
         "Auto Call (tổng)",
         "Auto Call (nghe máy)",
-        "Tiền Auto Call",
+        "Tiền nhà mạng",
+        "Tiền trả Vtech",
         "Thu hộ (số GD)",
         "Thu hộ (số tiền)",
         "Zalo ZNS (tổng)",
@@ -173,6 +174,7 @@ function Page() {
         d.autoCallTotal,
         d.autoCallAnswered,
         d.autoCallCost,
+        d.autoCallVtechCost,
         d.collectionCount,
         d.collectionAmount,
         d.znsTotal,
@@ -186,6 +188,7 @@ function Page() {
         report.autoCall.total,
         report.autoCall.answered,
         report.autoCall.totalCost,
+        report.autoCall.vtechTotalCost,
         report.collection.totalCount,
         report.collection.totalAmount,
         report.zns.total,
@@ -202,7 +205,7 @@ function Page() {
     if (activeTab === "AUTOCALL") {
       downloadExcelRows(
         `chi-tiet-autocall_${from}_${to}_p${page + 1}`,
-        ["Thời gian", "Mã đơn", "SĐT", "Nhà mạng", "Nhà cung cấp", "Loại", "Trạng thái", "Kết quả", "Thời lượng (s)", "Tiền (đ)", "Lỗi"],
+        ["Thời gian", "Mã đơn", "SĐT", "Nhà mạng", "Nhà cung cấp", "Loại", "Trạng thái", "Kết quả", "Thời lượng (s)", "Tiền nhà mạng (đ)", "Tiền trả Vtech (đ)", "Lỗi"],
         detail.items.map((r) => [
           fmtDateTime(r.createdAt),
           r.orderCode ?? "",
@@ -214,6 +217,7 @@ function Page() {
           r.result ?? "",
           r.durationSec ?? 0,
           r.costVnd ?? 0,
+          r.vtechCostVnd ?? 0,
           r.errorMessage ?? "",
         ]),
         fmt,
@@ -355,16 +359,12 @@ function Page() {
           <div className="mt-2 text-2xl font-bold tabular-nums">{fmtNum(report?.autoCall.total)}</div>
           <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
             <div>
-              Tổng tiền: <span className="font-medium text-foreground">{formatVND(report?.autoCall.totalCost ?? 0)}</span> ·{" "}
-              {fmtDuration(report?.autoCall.durationSec ?? 0)}
-            </div>
-            <div>
-              HHVN: {fmtNum(report?.autoCall.hhvn)} ({formatVND(report?.autoCall.hhvnCost ?? 0)}) · Vtech:{" "}
-              {fmtNum(report?.autoCall.vtech)} ({formatVND(report?.autoCall.vtechCost ?? 0)})
+              Nhà mạng: <span className="font-medium text-foreground">{formatVND(report?.autoCall.totalCost ?? 0)}</span> · Trả Vtech:{" "}
+              <span className="font-medium text-foreground">{formatVND(report?.autoCall.vtechTotalCost ?? 0)}</span>
             </div>
             <div>
               Nghe máy: <span className="font-medium text-foreground">{fmtNum(report?.autoCall.answered)}</span> · Lỗi:{" "}
-              <span className="font-medium text-foreground">{fmtNum(report?.autoCall.failed)}</span>
+              <span className="font-medium text-foreground">{fmtNum(report?.autoCall.failed)}</span> · {fmtDuration(report?.autoCall.durationSec ?? 0)}
             </div>
           </div>
         </button>
@@ -460,7 +460,8 @@ function Page() {
                   <th className="px-3 py-2">Ngày</th>
                   <th className="px-3 py-2 text-right">Auto Call</th>
                   <th className="px-3 py-2 text-right">Nghe máy</th>
-                  <th className="px-3 py-2 text-right">Tiền Auto Call</th>
+                  <th className="px-3 py-2 text-right">Tiền nhà mạng</th>
+                  <th className="px-3 py-2 text-right">Tiền trả Vtech</th>
                   <th className="px-3 py-2 text-right">GD Thu hộ</th>
                   <th className="px-3 py-2 text-right">Tiền thu hộ</th>
                   <th className="px-3 py-2 text-right">Zalo ZNS</th>
@@ -477,6 +478,7 @@ function Page() {
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(row.autoCallTotal)}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{fmtNum(row.autoCallAnswered)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatVND(row.autoCallCost)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatVND(row.autoCallVtechCost)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(row.collectionCount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatVND(row.collectionAmount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(row.znsTotal)}</td>
@@ -492,6 +494,7 @@ function Page() {
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(report.autoCall.total)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(report.autoCall.answered)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatVND(report.autoCall.totalCost)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatVND(report.autoCall.vtechTotalCost)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(report.collection.totalCount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatVND(report.collection.totalAmount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtNum(report.zns.total)}</td>
@@ -541,7 +544,8 @@ function Page() {
                     <th className="px-3 py-2">Trạng thái</th>
                     <th className="px-3 py-2">Kết quả</th>
                     <th className="px-3 py-2 text-right">Thời lượng</th>
-                    <th className="px-3 py-2 text-right">Tiền</th>
+                    <th className="px-3 py-2 text-right">Tiền nhà mạng</th>
+                    <th className="px-3 py-2 text-right">Tiền trả Vtech</th>
                     <th className="px-3 py-2">Ghi chú / Lỗi</th>
                   </tr>
                 </thead>
@@ -558,6 +562,7 @@ function Page() {
                       <td className="px-3 py-2">{r.result ?? "—"}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{r.durationSec ? `${r.durationSec}s` : "—"}</td>
                       <td className="px-3 py-2 text-right font-medium tabular-nums">{formatVND(r.costVnd ?? 0)}</td>
+                      <td className="px-3 py-2 text-right font-medium tabular-nums">{formatVND(r.vtechCostVnd ?? 0)}</td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{r.errorMessage ?? "—"}</td>
                     </tr>
                   ))}
