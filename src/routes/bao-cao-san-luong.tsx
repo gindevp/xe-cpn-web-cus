@@ -359,9 +359,12 @@ function Page() {
               {fmtDuration(report?.autoCall.durationSec ?? 0)}
             </div>
             <div>
+              HHVN: {fmtNum(report?.autoCall.hhvn)} ({formatVND(report?.autoCall.hhvnCost ?? 0)}) · Vtech:{" "}
+              {fmtNum(report?.autoCall.vtech)} ({formatVND(report?.autoCall.vtechCost ?? 0)})
+            </div>
+            <div>
               Nghe máy: <span className="font-medium text-foreground">{fmtNum(report?.autoCall.answered)}</span> · Lỗi:{" "}
-              <span className="font-medium text-foreground">{fmtNum(report?.autoCall.failed)}</span> · HHVN: {fmtNum(report?.autoCall.hhvn)} / Vtech:{" "}
-              {fmtNum(report?.autoCall.vtech)}
+              <span className="font-medium text-foreground">{fmtNum(report?.autoCall.failed)}</span>
             </div>
           </div>
         </button>

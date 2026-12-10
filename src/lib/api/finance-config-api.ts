@@ -1117,7 +1117,9 @@ export type VolumeReport = {
     durationSec: number;
     totalCost: number;
     hhvn: number;
+    hhvnCost: number;
     vtech: number;
+    vtechCost: number;
   };
   collection: {
     totalCount: number;
