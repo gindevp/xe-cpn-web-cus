@@ -1158,6 +1158,27 @@ export async function fetchVolumeReport(from: string, to: string) {
   return apiRequest<VolumeReport>(`/api/reports/volume?${q}`);
 }
 
+export type VolumeDetailType = "AUTOCALL" | "COLLECTION" | "ZNS" | "AHAMOVE";
+
+export type VolumeDetailPage = {
+  type: VolumeDetailType;
+  page: number;
+  size: number;
+  total: number;
+  items: Array<Record<string, any>>;
+};
+
+export async function fetchVolumeReportDetails(
+  type: VolumeDetailType,
+  from: string,
+  to: string,
+  page = 0,
+  size = 50,
+) {
+  const q = new URLSearchParams({ type, from, to, page: String(page), size: String(size) });
+  return apiRequest<VolumeDetailPage>(`/api/reports/volume/details?${q}`);
+}
+
 function persistedId(id: string | undefined): number | null {
   if (id && /^\d+$/.test(id)) return Number(id);
   return null;
