@@ -1107,6 +1107,57 @@ export async function fetchRouteRevenueReport(from: string, to: string, officeCo
   return apiRequest<RouteRevenueReport>(`/api/reports/revenue-by-route?${q}`);
 }
 
+export type VolumeReport = {
+  from: string;
+  to: string;
+  autoCall: {
+    total: number;
+    answered: number;
+    failed: number;
+    durationSec: number;
+    hhvn: number;
+    vtech: number;
+  };
+  collection: {
+    totalCount: number;
+    totalAmount: number;
+    onepayCount: number;
+    onepayAmount: number;
+    bidvCount: number;
+    bidvAmount: number;
+  };
+  zns: {
+    total: number;
+    ok: number;
+    error: number;
+    pending: number;
+  };
+  ahamove: {
+    total: number;
+    completed: number;
+    cancelled: number;
+    totalFee: number;
+  };
+  daily: Array<{
+    date: string;
+    autoCallTotal: number;
+    autoCallAnswered: number;
+    collectionCount: number;
+    collectionAmount: number;
+    znsTotal: number;
+    znsOk: number;
+    ahamoveTotal: number;
+    ahamoveCompleted: number;
+    ahamoveFee: number;
+  }>;
+};
+
+/** Báo cáo sản lượng: Auto Call, Thu hộ (OnePay/BIDV), Zalo ZNS, Đơn Ahamove. */
+export async function fetchVolumeReport(from: string, to: string) {
+  const q = new URLSearchParams({ from, to });
+  return apiRequest<VolumeReport>(`/api/reports/volume?${q}`);
+}
+
 function persistedId(id: string | undefined): number | null {
   if (id && /^\d+$/.test(id)) return Number(id);
   return null;

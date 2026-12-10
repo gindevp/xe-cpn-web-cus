@@ -45,6 +45,7 @@ export type ScreenKey =
   | "khuyen-mai"
   | "kiem-ke"
   | "bao-cao-gio"
+  | "bao-cao-san-luong"
   | "bao-cao-thao-tac"
   | "ton-kho"
   | "nhom-quyen"
@@ -103,6 +104,7 @@ const MATRIX: Record<ScreenKey, Partial<Record<Role, Perm>>> = {
   "ton-kho": { Q: "Y", TCN: "Y", DH: "Y", BX: "R", KT: "R", BL: "R", AD: "Y" },
   "kiem-ke": { Q: "Y", TCN: "Y", DH: "Y", BX: "R", KT: "R", BL: "R", AD: "Y" },
   "bao-cao-gio": { Q: "R", TCN: "Y", DH: "Y", BX: "R", KT: "R", BL: "R", AD: "Y" },
+  "bao-cao-san-luong": { AD: "Y" },
   "bao-cao-thao-tac": { DH: "Y", TCN: "Y", KT: "R", BL: "R", AD: "Y" },
 };
 

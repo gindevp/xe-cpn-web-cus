@@ -14,6 +14,7 @@ import { Route as VpRouteImport } from './routes/$vp'
 import { Route as BangGiaRouteImport } from './routes/bang-gia'
 import { Route as BaoCaoDoanhThuRouteImport } from './routes/bao-cao-doanh-thu'
 import { Route as BaoCaoGioRouteImport } from './routes/bao-cao-gio'
+import { Route as BaoCaoSanLuongRouteImport } from './routes/bao-cao-san-luong'
 import { Route as BaoCaoThaoTacRouteImport } from './routes/bao-cao-thao-tac'
 import { Route as BaoGioXeRouteImport } from './routes/bao-gio-xe'
 import { Route as BaoTriRouteImport } from './routes/bao-tri'
@@ -85,6 +86,11 @@ const BaoCaoDoanhThuRoute = BaoCaoDoanhThuRouteImport.update({
 const BaoCaoGioRoute = BaoCaoGioRouteImport.update({
   id: '/bao-cao-gio',
   path: '/bao-cao-gio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BaoCaoSanLuongRoute = BaoCaoSanLuongRouteImport.update({
+  id: '/bao-cao-san-luong',
+  path: '/bao-cao-san-luong',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BaoCaoThaoTacRoute = BaoCaoThaoTacRouteImport.update({
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/bang-gia': typeof BangGiaRoute
   '/bao-cao-doanh-thu': typeof BaoCaoDoanhThuRoute
   '/bao-cao-gio': typeof BaoCaoGioRoute
+  '/bao-cao-san-luong': typeof BaoCaoSanLuongRoute
   '/bao-cao-thao-tac': typeof BaoCaoThaoTacRoute
   '/bao-gio-xe': typeof BaoGioXeRoute
   '/bao-tri': typeof BaoTriRoute
@@ -383,6 +390,7 @@ export interface FileRoutesByTo {
   '/bang-gia': typeof BangGiaRoute
   '/bao-cao-doanh-thu': typeof BaoCaoDoanhThuRoute
   '/bao-cao-gio': typeof BaoCaoGioRoute
+  '/bao-cao-san-luong': typeof BaoCaoSanLuongRoute
   '/bao-cao-thao-tac': typeof BaoCaoThaoTacRoute
   '/bao-gio-xe': typeof BaoGioXeRoute
   '/bao-tri': typeof BaoTriRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/bang-gia': typeof BangGiaRoute
   '/bao-cao-doanh-thu': typeof BaoCaoDoanhThuRoute
   '/bao-cao-gio': typeof BaoCaoGioRoute
+  '/bao-cao-san-luong': typeof BaoCaoSanLuongRoute
   '/bao-cao-thao-tac': typeof BaoCaoThaoTacRoute
   '/bao-gio-xe': typeof BaoGioXeRoute
   '/bao-tri': typeof BaoTriRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/bang-gia'
     | '/bao-cao-doanh-thu'
     | '/bao-cao-gio'
+    | '/bao-cao-san-luong'
     | '/bao-cao-thao-tac'
     | '/bao-gio-xe'
     | '/bao-tri'
@@ -548,6 +558,7 @@ export interface FileRouteTypes {
     | '/bang-gia'
     | '/bao-cao-doanh-thu'
     | '/bao-cao-gio'
+    | '/bao-cao-san-luong'
     | '/bao-cao-thao-tac'
     | '/bao-gio-xe'
     | '/bao-tri'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/bang-gia'
     | '/bao-cao-doanh-thu'
     | '/bao-cao-gio'
+    | '/bao-cao-san-luong'
     | '/bao-cao-thao-tac'
     | '/bao-gio-xe'
     | '/bao-tri'
@@ -657,6 +669,7 @@ export interface RootRouteChildren {
   BangGiaRoute: typeof BangGiaRoute
   BaoCaoDoanhThuRoute: typeof BaoCaoDoanhThuRoute
   BaoCaoGioRoute: typeof BaoCaoGioRoute
+  BaoCaoSanLuongRoute: typeof BaoCaoSanLuongRoute
   BaoCaoThaoTacRoute: typeof BaoCaoThaoTacRoute
   BaoGioXeRoute: typeof BaoGioXeRoute
   BaoTriRoute: typeof BaoTriRoute
@@ -741,6 +754,13 @@ declare module '@tanstack/react-router' {
       path: '/bao-cao-gio'
       fullPath: '/bao-cao-gio'
       preLoaderRoute: typeof BaoCaoGioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bao-cao-san-luong': {
+      id: '/bao-cao-san-luong'
+      path: '/bao-cao-san-luong'
+      fullPath: '/bao-cao-san-luong'
+      preLoaderRoute: typeof BaoCaoSanLuongRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bao-cao-thao-tac': {
@@ -1081,6 +1101,7 @@ const rootRouteChildren: RootRouteChildren = {
   BangGiaRoute: BangGiaRoute,
   BaoCaoDoanhThuRoute: BaoCaoDoanhThuRoute,
   BaoCaoGioRoute: BaoCaoGioRoute,
+  BaoCaoSanLuongRoute: BaoCaoSanLuongRoute,
   BaoCaoThaoTacRoute: BaoCaoThaoTacRoute,
   BaoGioXeRoute: BaoGioXeRoute,
   BaoTriRoute: BaoTriRoute,
