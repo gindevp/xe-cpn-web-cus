@@ -171,7 +171,9 @@ function Page() {
       } else if (kw) {
         const hay =
           `${r.orderCode} ${r.senderName ?? ""} ${r.senderPhone ?? ""} ${r.receiverName ?? ""} ${r.receiverPhone ?? ""} ${r.invoiceTaxCode ?? ""} ${r.invoiceCompanyName ?? ""} ${r.invoiceNo ?? ""} ${r.pendingReason ?? ""}`.toLowerCase();
-        if (!hay.includes(kw)) return false;
+        const dig = kw.replace(/\D/g, "");
+        const phoneHay = `${r.senderPhone ?? ""}${r.receiverPhone ?? ""}`.replace(/\D/g, "");
+        if (!hay.includes(kw) && !(dig.length >= 8 && phoneHay.includes(dig))) return false;
       }
       return true;
     });
