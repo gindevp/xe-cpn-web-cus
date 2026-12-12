@@ -641,6 +641,8 @@ export type Order = {
   senderIdNumber?: string;
   /** SĐT trên hóa đơn (không bắt buộc). */
   invoiceBuyerPhone?: string;
+  /** Lưu MST CRM lúc tạo/sửa: SENDER | RECEIVER. */
+  invoiceTaxLinkParty?: "SENDER" | "RECEIVER";
   invoiceRefId?: string;
   invoiceStatus?: string;
   /** COMPANY | PERSONAL — loại HĐ đã xuất / đã tích. */

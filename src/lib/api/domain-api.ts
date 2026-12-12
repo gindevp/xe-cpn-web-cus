@@ -123,6 +123,8 @@ export type OrderSummary = {
   invoiceBuyerName?: string;
   invoiceBuyerIdNumber?: string;
   invoiceBuyerPhone?: string;
+  /** Lưu MST CRM lúc tạo/sửa: SENDER | RECEIVER. */
+  invoiceTaxLinkParty?: "SENDER" | "RECEIVER";
   senderIdNumber?: string;
   invoiceRefId?: string;
   invoiceStatus?: string;

@@ -582,6 +582,10 @@ export function TaoDonDialog({
   const invoiceBuyerTouched = useRef(Boolean(toUpperName(initial?.invoiceBuyerName ?? "")));
   const [invoiceBuyerIdNumber, setInvoiceBuyerIdNumber] = useState(initial?.invoiceBuyerIdNumber ?? "");
   const [invoiceBuyerPhone, setInvoiceBuyerPhone] = useState(initial?.invoiceBuyerPhone ?? "");
+  /** Lưu MST vào CRM: SENDER / RECEIVER / NONE (không lưu). */
+  const [invoiceTaxLinkParty, setInvoiceTaxLinkParty] = useState<"SENDER" | "RECEIVER" | "NONE">(
+    initial?.invoiceTaxLinkParty ?? "NONE",
+  );
   const [surchargeExtra, setSurchargeExtra] = useState(initial?.surchargeExtra ?? 0);
   const [prepaid, setPrepaid] = useState(initial?.prepaid ?? 0);
   const [promoCode, setPromoCode] = useState(initial?.discountCode ?? "");
@@ -712,6 +716,7 @@ export function TaoDonDialog({
     invoiceBuyerTouched.current = false;
     setInvoiceBuyerIdNumber("");
     setInvoiceBuyerPhone("");
+    setInvoiceTaxLinkParty("NONE");
     setSurchargeExtra(0);
     setPrepaid(0);
     setPayMethod(PAY_METHODS[0]);
@@ -803,6 +808,7 @@ export function TaoDonDialog({
     setInvoiceCompanyName("");
     setInvoiceCompanyAddress("");
     setInvoiceEmail("");
+    setInvoiceTaxLinkParty("NONE");
   };
   const applyBuyerProfile = async (p: InvoiceBuyerProfile) => {
     invoiceAutoTax.current = normalizeTaxCode(p.taxCode ?? "");
@@ -812,6 +818,8 @@ export function TaoDonDialog({
     const company = await resolveBuyerCompany(p);
     setInvoiceCompanyName(company.companyName);
     setInvoiceCompanyAddress(company.address);
+    // MST lấy từ SĐT người trả → mặc định liên kết CRM đúng bên đó.
+    setInvoiceTaxLinkParty(payerIsReceiver ? "RECEIVER" : "SENDER");
   };
   useEffect(() => {
     if (!open || mode === "edit" || !isApiEnabled()) return;
@@ -1754,6 +1762,9 @@ export function TaoDonDialog({
   const [draftInvoiceBuyerName, setDraftInvoiceBuyerName] = useState("");
   const [draftInvoiceBuyerIdNumber, setDraftInvoiceBuyerIdNumber] = useState("");
   const [draftInvoiceBuyerPhone, setDraftInvoiceBuyerPhone] = useState("");
+  const [draftInvoiceTaxLinkParty, setDraftInvoiceTaxLinkParty] = useState<"SENDER" | "RECEIVER" | "NONE">(
+    "NONE",
+  );
   const draftInvoiceBuyerTouched = useRef(false);
 
   const bankHas = ckSender && !!(bankName.trim() && bankAccountNo.trim() && bankAccountName.trim());
@@ -1791,6 +1802,9 @@ export function TaoDonDialog({
     setDraftInvoiceBuyerName(invoiceBuyerName || invoicePayerName);
     setDraftInvoiceBuyerIdNumber(invoiceBuyerIdNumber);
     setDraftInvoiceBuyerPhone(invoiceBuyerPhone);
+    setDraftInvoiceTaxLinkParty(
+      invoiceTaxLinkParty !== "NONE" ? invoiceTaxLinkParty : payerIsReceiver ? "RECEIVER" : "SENDER",
+    );
     setOptDlg("inv");
   };
 
@@ -1817,6 +1831,7 @@ export function TaoDonDialog({
       invoiceBuyerTouched.current = false;
       setInvoiceBuyerIdNumber("");
       setInvoiceBuyerPhone("");
+      setInvoiceTaxLinkParty("NONE");
       invoiceAutoTax.current = "";
       if (optDlg === "inv") setOptDlg(null);
       return;
@@ -1843,6 +1858,7 @@ export function TaoDonDialog({
     setInvoiceBuyerName(toUpperName(draftInvoiceBuyerName));
     setInvoiceBuyerIdNumber(onlyDigits(draftInvoiceBuyerIdNumber));
     setInvoiceBuyerPhone(onlyDigits(draftInvoiceBuyerPhone));
+    setInvoiceTaxLinkParty(draftInvoiceTaxLinkParty);
     setInvoiceRequested(true);
     setOptDlg(null);
   };
@@ -1854,6 +1870,7 @@ export function TaoDonDialog({
     const company = await resolveBuyerCompany(p);
     setDraftInvoiceCompanyName(company.companyName);
     setDraftInvoiceCompanyAddress(company.address);
+    setDraftInvoiceTaxLinkParty(payerIsReceiver ? "RECEIVER" : "SENDER");
   };
 
   const requestDismiss = () => {
@@ -2101,6 +2118,8 @@ export function TaoDonDialog({
             invoiceBuyerName: invoiceRequested ? toUpperName(invoiceBuyerName) : "",
             invoiceBuyerIdNumber: invoiceRequested ? onlyDigits(invoiceBuyerIdNumber) || "" : "",
             invoiceBuyerPhone: invoiceRequested ? onlyDigits(invoiceBuyerPhone) || "" : "",
+            invoiceTaxLinkParty:
+              invoiceRequested && invoiceTaxLinkParty !== "NONE" ? invoiceTaxLinkParty : undefined,
           },
           {
             eventAction: "ORDER_EDIT",
@@ -2195,6 +2214,8 @@ export function TaoDonDialog({
         invoiceBuyerName: invoiceRequested ? toUpperName(invoiceBuyerName) : undefined,
         invoiceBuyerIdNumber: invoiceRequested ? onlyDigits(invoiceBuyerIdNumber) || undefined : undefined,
         invoiceBuyerPhone: invoiceRequested ? onlyDigits(invoiceBuyerPhone) || undefined : undefined,
+        invoiceTaxLinkParty:
+          invoiceRequested && invoiceTaxLinkParty !== "NONE" ? invoiceTaxLinkParty : undefined,
       },
       action,
     );
@@ -2940,6 +2961,11 @@ export function TaoDonDialog({
                             <div className="opt-sum-a">{invoiceCompanyName}</div>
                             <div className="opt-sum-b">
                               MST {normalizeTaxCode(invoiceTaxCode)} · {invoiceEmail}
+                              {invoiceTaxLinkParty === "SENDER"
+                                ? " · CRM: người gửi"
+                                : invoiceTaxLinkParty === "RECEIVER"
+                                  ? " · CRM: người nhận"
+                                  : " · không lưu CRM"}
                             </div>
                           </div>
                           <button type="button" className="text-act" onClick={openInvDlg}>
@@ -3302,6 +3328,34 @@ export function TaoDonDialog({
               value={draftInvoiceBuyerPhone}
               onChange={setDraftInvoiceBuyerPhone}
             />
+          </F>
+          <F label="Lưu MST vào CRM cho *" labelClassName="opt-wide" boxed={false}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {(
+                [
+                  { id: "SENDER" as const, label: `Người gửi${senderPhone ? ` · ${onlyDigits(senderPhone)}` : ""}` },
+                  {
+                    id: "RECEIVER" as const,
+                    label: `Người nhận${receiverPhone ? ` · ${onlyDigits(receiverPhone)}` : ""}`,
+                  },
+                  { id: "NONE" as const, label: "Không lưu CRM" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={draftInvoiceTaxLinkParty === opt.id ? "btn" : "btn ghost"}
+                  style={{ fontSize: 13 }}
+                  onClick={() => setDraftInvoiceTaxLinkParty(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="lab muted" style={{ margin: "8px 0 0" }}>
+              Chọn rõ SĐT gắn MST doanh nghiệp trên CRM — lần sau chỉ gợi ý đúng bên đó, không lan sang
+              đối phương.
+            </p>
           </F>
         </div>
         <M3ConfirmActions>

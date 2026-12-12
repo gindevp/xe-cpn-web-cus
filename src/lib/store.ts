@@ -1047,6 +1047,7 @@ export const useStore = create<Store>()(
             invoiceBuyerName: o.invoiceBuyerName,
             invoiceBuyerIdNumber: o.invoiceBuyerIdNumber,
             invoiceBuyerPhone: o.invoiceBuyerPhone,
+            invoiceTaxLinkParty: o.invoiceTaxLinkParty,
             senderIdNumber: o.senderIdNumber,
             routeLabel: o.route,
             itineraryLabel: o.itinerary,

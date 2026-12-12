@@ -96,6 +96,7 @@ function patchBodyFromOrderPatch(patch: Partial<OrderX>, opts?: OrderPatchOpts):
   if (patch.invoiceBuyerName !== undefined) body.invoiceBuyerName = patch.invoiceBuyerName;
   if (patch.invoiceBuyerIdNumber !== undefined) body.invoiceBuyerIdNumber = patch.invoiceBuyerIdNumber;
   if (patch.invoiceBuyerPhone !== undefined) body.invoiceBuyerPhone = patch.invoiceBuyerPhone;
+  if (patch.invoiceTaxLinkParty !== undefined) body.invoiceTaxLinkParty = patch.invoiceTaxLinkParty;
   if (patch.fromOffice !== undefined) body.fromOfficeCode = patch.fromOffice;
   if (patch.toOffice !== undefined) body.toOfficeCode = patch.toOffice;
   if (patch.hubOffice !== undefined) body.hubOfficeCode = patch.hubOffice;
