@@ -2,12 +2,33 @@ import type { Order } from "./mock-data";
 
 type HandoverOrder = Pick<
   Order,
-  "homePickup" | "qrDropOff" | "pickedUpAt" | "tripCode" | "status" | "fromOffice" | "createdBy"
->;
+  "homePickup" | "qrDropOff" | "pickedUpAt" | "tripCode" | "status" | "fromOffice" | "createdBy" | "warehouseInAt"
+> & {
+  events?: Array<{ action?: string | null }> | null;
+};
 
-/** Khách tự tạo, VP chưa quét nhập kho gửi. */
-export function customerNotWarehouseReceived(o: { createdBy?: string | null; pickedUpAt?: string | null }): boolean {
-  return (o.createdBy ?? "").trim().toLowerCase() === "customer" && !o.pickedUpAt;
+const WH_IN_ACTIONS = new Set(["WAREHOUSE_RECEIVE", "WH_IN", "CONFIRM"]);
+
+function hasWarehouseInEvent(o: { events?: Array<{ action?: string | null }> | null }): boolean {
+  for (const e of o.events ?? []) {
+    if (WH_IN_ACTIONS.has(String(e.action ?? "").toUpperCase())) return true;
+  }
+  return false;
+}
+
+/**
+ * Khách tự tạo, VP chưa xác nhận nhập kho gửi.
+ * Không tin {@code pickedUpAt} (từng bị gắn nhầm lúc tạo → đơn tự hiện nhập kho gửi / gán xe).
+ */
+export function customerNotWarehouseReceived(o: {
+  createdBy?: string | null;
+  warehouseInAt?: string | null;
+  events?: Array<{ action?: string | null }> | null;
+}): boolean {
+  if ((o.createdBy ?? "").trim().toLowerCase() !== "customer") return false;
+  if (o.warehouseInAt) return false;
+  if (hasWarehouseInEvent(o)) return false;
+  return true;
 }
 
 /** Trạng thái đã rời luồng chờ bàn giao (đã đi tuyến / kết thúc). */
@@ -20,8 +41,12 @@ const CLOSED_STATUSES = ["CANCELLED", "DELIVERED", "RETURNED", "IN_TRANSIT", "AT
  * Legacy: DRAFT && !homePickup (đơn cũ trước khi bỏ nghiệp vụ nháp).
  */
 export function isPendingHandover(o: HandoverOrder): boolean {
+  if (customerNotWarehouseReceived(o)) {
+    if (o.tripCode) return false;
+    return !CLOSED_STATUSES.includes(o.status);
+  }
   const legacyDraftDropOff = o.status === "DRAFT" && !o.homePickup;
-  if (!o.homePickup && !o.qrDropOff && !legacyDraftDropOff && !customerNotWarehouseReceived(o)) return false;
+  if (!o.homePickup && !o.qrDropOff && !legacyDraftDropOff) return false;
   if (o.pickedUpAt) return false; // đã nhập kho → sang Đơn chờ gán xe
   if (o.tripCode) return false;
   return !CLOSED_STATUSES.includes(o.status);

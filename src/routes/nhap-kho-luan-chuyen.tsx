@@ -368,10 +368,12 @@ function deriveStage(o: Order): Stage | null {
     default:
       break;
   }
+  // Đơn khách chưa có event nhập kho gửi thật — không tin pickedUpAt giả.
+  if (customerNotWarehouseReceived(o)) return null;
   if (o.pickedUpAt) return "WH_IN";
   if (o.homePickup && o.pickingAt) return "PICKED";
   // Đơn còn chờ bàn giao (lấy tận nơi / khách quét QR tại bưu cục) chưa vào kho
-  if (o.homePickup || o.qrDropOff || customerNotWarehouseReceived(o)) return null;
+  if (o.homePickup || o.qrDropOff) return null;
   // Đơn tạo tại quầy → đã có hàng tại kho gửi
   if (o.status === "CONFIRMED") return "WH_IN";
   return null;

@@ -65,10 +65,10 @@ function derivePipelineStage(o: TrackLike): string | null {
     default:
       break;
   }
+  if (customerNotWarehouseReceived(o)) return null;
   if (o.pickedUpAt) return "WH_IN";
   if (o.homePickup && o.pickingAt) return "PICKED";
   if (o.homePickup || o.qrDropOff) return null;
-  if (customerNotWarehouseReceived(o)) return null;
   if (o.status === "CONFIRMED") return "WH_IN";
   return null;
 }
