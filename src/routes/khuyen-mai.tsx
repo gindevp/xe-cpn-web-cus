@@ -28,6 +28,7 @@ import {
   persistAhamovePromoCodes,
   persistFareDiscountCodes,
   persistFareDiscountRules,
+  saveFareDiscountRule,
   type AhamovePromoCode,
 } from "@/lib/api/finance-config-api";
 import { useAuth } from "@/lib/auth";
@@ -538,6 +539,37 @@ function Page() {
     }
   };
 
+  /** Bật/tắt campaign áp dụng ngay, không cần bấm Lưu. */
+  const toggleProgram = async (key: string, active: boolean) => {
+    const prog = programs.find((p) => p.key === key);
+    if (!prog) return;
+    const ids = new Set(prog.tiers.map((t) => t.id));
+    if (prog.tiers.some((t) => !/^\d+$/.test(String(t.id)))) {
+      updateProgramMeta(key, { active });
+      toast.message("Chương trình chưa lưu — trạng thái sẽ áp dụng sau khi Lưu");
+      return;
+    }
+    const prev = rules;
+    const next = rules.map((r) => (ids.has(r.id) ? { ...r, active } : r));
+    setRules(next);
+    try {
+      if (isApiEnabled()) {
+        for (const t of prog.tiers) {
+          await saveFareDiscountRule({ ...t, active });
+        }
+        useStore.setState((s) => ({
+          fareDiscountRules: s.fareDiscountRules.map((r) => (ids.has(r.id) ? { ...r, active } : r)),
+        }));
+      } else {
+        setFareDiscountRules(next);
+      }
+      toast.success(active ? "Đã bật chương trình" : "Đã tắt chương trình");
+    } catch (e) {
+      setRules(prev);
+      toast.error(e instanceof Error ? e.message : "Không lưu được trạng thái");
+    }
+  };
+
   const updateAha = (id: string, patch: Partial<AhamovePromoCode>) => {
     setAhaRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   };
@@ -710,7 +742,7 @@ function Page() {
                             <Switch
                               disabled={!writable}
                               checked={p.active}
-                              onCheckedChange={(active) => updateProgramMeta(p.key, { active })}
+                              onCheckedChange={(active) => void toggleProgram(p.key, active)}
                             />
                           </td>
                         </tr>
