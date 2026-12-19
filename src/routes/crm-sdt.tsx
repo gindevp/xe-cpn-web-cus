@@ -131,7 +131,7 @@ function Page() {
   const save = async () => {
     if (!draft) return;
     if (!draft.companyName.trim()) {
-      toast.error("Tra MST để lấy tên công ty trước khi lưu");
+      toast.error("Nhập tên công ty trước khi lưu");
       return;
     }
     setSaving(true);
@@ -480,8 +480,8 @@ function PhoneTaxDialog({
           <M3SheetTitle>{draft.id ? "Sửa MST" : "Gắn MST"}</M3SheetTitle>
           <p className="lab muted" style={{ margin: 0 }}>
             {draft.phoneLocked
-              ? `Số ${draft.phone} đang có ${slots}/5 MST. Nhập MST, hệ thống tự điền tên công ty.`
-              : "Nhập số điện thoại trước, rồi nhập MST để tra tên công ty. Mỗi số tối đa 5 MST."}
+              ? `Số ${draft.phone} đang có ${slots}/5 MST. Nhập MST để tự điền tên, địa chỉ — vẫn sửa tay được.`
+              : "Nhập số điện thoại trước, rồi nhập MST để tra tên công ty. Tên và địa chỉ vẫn sửa được. Mỗi số tối đa 5 MST."}
           </p>
 
           <div className="stack" style={{ gap: 12 }}>
@@ -521,11 +521,19 @@ function PhoneTaxDialog({
 
             <label className="field cfg-field">
               <span className="l">Tên công ty</span>
-              <Input value={draft.companyName} readOnly placeholder="Hiện sau khi tra được MST" />
+              <Input
+                value={draft.companyName}
+                placeholder="Tra MST hoặc nhập tay"
+                onChange={(e) => onChange((d) => (d ? { ...d, companyName: e.target.value } : d))}
+              />
             </label>
             <label className="field cfg-field">
               <span className="l">Địa chỉ</span>
-              <Input value={draft.address} readOnly placeholder="Hiện sau khi tra được MST" />
+              <Input
+                value={draft.address}
+                placeholder="Tra MST hoặc nhập tay"
+                onChange={(e) => onChange((d) => (d ? { ...d, address: e.target.value } : d))}
+              />
             </label>
             <label className="field cfg-field">
               <span className="l">Email nhận hóa đơn</span>
