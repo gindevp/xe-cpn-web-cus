@@ -109,6 +109,9 @@ export type OrderX = Order & {
   partnerCodCollectedAt?: string;
   partnerCodCollectedBy?: string;
   partnerShipConfirmedBy?: string;
+  partnerShipConfirmedAt?: string;
+  /** PICKUP = chuyến lấy tận nơi, DELIVERY = chuyến giao. */
+  partnerTripKind?: string;
   shipperId?: number;
   shipperName?: string;
   shipperPhone?: string;

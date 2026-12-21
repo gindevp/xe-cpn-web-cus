@@ -90,6 +90,7 @@ export type OrderSummary = {
   partnerCodCollectedBy?: string;
   partnerShipConfirmedBy?: string;
   partnerShipConfirmedAt?: string;
+  partnerTripKind?: string;
   shipperId?: number;
   shipperName?: string;
   shipperPhone?: string;
@@ -341,6 +342,7 @@ export function mapOrder(dto: OrderSummary): OrderX {
     partnerCodCollectedBy: dto.partnerCodCollectedBy,
     partnerShipConfirmedBy: dto.partnerShipConfirmedBy,
     partnerShipConfirmedAt: dto.partnerShipConfirmedAt,
+    partnerTripKind: dto.partnerTripKind,
     shipperId: dto.shipperId,
     shipperName: dto.shipperName,
     shipperPhone: dto.shipperPhone,

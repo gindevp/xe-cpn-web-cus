@@ -115,10 +115,26 @@ const PILL =
 
 const SHIP_CLAIM_STATUS = new Set(["OUT_FOR_DELIVERY", "DELIVERED", "FAILED_DELIVERY"]);
 
+/** Xác nhận bù chỉ cho chuyến đối tác giao hàng. Chuyến lấy tận nơi còn mã trên đơn thì không hiện nút. */
+export function partnerDeliveryTrip(order: Pick<OrderX, "partnerCode" | "partnerOrderId" | "partnerTripKind" | "events">): boolean {
+  if ((order.partnerCode !== "AHAMOVE" && order.partnerCode !== "GRAB") || !order.partnerOrderId) return false;
+  const kind = order.partnerTripKind?.trim().toUpperCase();
+  if (kind === "PICKUP") return false;
+  if (kind === "DELIVERY") return true;
+  const id = order.partnerOrderId.trim();
+  const books = (order.events ?? []).filter((e) => {
+    const action = (e.action ?? "").trim().toUpperCase();
+    return (action === "AHAMOVE_BOOK" || action === "GRAB_BOOK" || action === "PUSH_SHIP") && (e.detail ?? "").includes(id);
+  });
+  const last = books[books.length - 1];
+  if (!last) return (order.events ?? []).length === 0;
+  return !(last.detail ?? "").includes("lấy tận nơi");
+}
+
 function ShipClaimButton({ order }: { order: OrderX }) {
   const { session } = useAuth();
   const [busy, setBusy] = useState(false);
-  if ((order.partnerCode !== "AHAMOVE" && order.partnerCode !== "GRAB") || !order.partnerOrderId || !SHIP_CLAIM_STATUS.has(order.status)) return null;
+  if (!partnerDeliveryTrip(order) || !SHIP_CLAIM_STATUS.has(order.status)) return null;
   const me = session?.username?.trim().toLowerCase();
   const confirmed = order.partnerShipConfirmedBy?.trim();
   // Đã có người xác nhận giao ship (quét bàn giao trên app hoặc bấm bù) → không cần xác nhận bù nữa.
