@@ -575,8 +575,9 @@ export function AhamovePartnerPanel({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto md:flex-row md:items-stretch md:overflow-hidden">
-      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
+    <div className={cn("partner-panel", useGps && "partner-panel-map")}>
+      <div className="partner-panel-scroll">
+      <div className="partner-panel-main space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <PartnerCard
           kind="AHAMOVE"
@@ -720,11 +721,7 @@ export function AhamovePartnerPanel({
         </>
       )}
       </div>
-      <div className={cn(
-        "flex min-h-0 shrink-0 flex-col gap-3 border-t border-[var(--outline-variant)] bg-[var(--lowest,#fff)] pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0",
-        useGps ? "md:w-[340px]" : "md:w-[290px]",
-      )}>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+      <div className="partner-panel-summary space-y-3">
         {block ? null : useGps ? optionFields : null}
         {block ? null : (
           <>
@@ -758,7 +755,9 @@ export function AhamovePartnerPanel({
           </p>
           </>
         )}
-        </div>
+      </div>
+      </div>
+      <div className="partner-panel-actions">
       <Button
         className="h-12 w-full shrink-0 rounded-xl bg-[var(--primary)] text-base font-semibold text-[var(--on-primary)] hover:bg-[var(--primary)]/90"
         disabled={busy || !ready || block != null}

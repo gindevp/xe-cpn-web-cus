@@ -147,9 +147,9 @@ export function AssignShipperDialog({
       open={order != null}
       onOpenChange={(v) => !busy && onOpenChange(v)}
       variant="form-sheet"
-      className="flex max-h-[90vh] w-full flex-col overflow-hidden sm:!w-[860px] sm:!max-w-[860px]"
+      className="assign-shipper-sheet"
     >
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexShrink: 0 }}>
         <div>
           <M3SheetTitle>Gán shipper</M3SheetTitle>
           <p className="lab muted" style={{ margin: 0 }}>
@@ -172,7 +172,7 @@ export function AssignShipperDialog({
             onValueChange={(v) => !busy && setTab(v as typeof tab)}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <TabsList className="grid h-auto w-full gap-0" style={{ gridTemplateColumns: canExternal && onExternal ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))" }}>
+            <TabsList className="grid h-auto w-full shrink-0 gap-0" style={{ gridTemplateColumns: canExternal && onExternal ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))" }}>
               <TabsTrigger value="internal" className="w-full text-xs sm:text-sm">
                 Nội bộ
               </TabsTrigger>
@@ -282,8 +282,7 @@ export function AssignShipperDialog({
               </Button>
             </TabsContent>
 
-            <TabsContent value="partner" className="min-h-0 flex-1 overflow-hidden pt-3 data-[state=active]:flex data-[state=active]:flex-col">
-              <div className="h-full min-h-0 flex-1 overflow-hidden">
+            <TabsContent value="partner" className="partner-tab min-h-0 flex-1 pt-3 data-[state=active]:flex data-[state=active]:flex-col">
               <AhamovePartnerPanel
                 order={order}
                 busy={busy}
@@ -293,7 +292,6 @@ export function AssignShipperDialog({
                 partner={courier}
                 onPartnerChange={setCourier}
               />
-              </div>
             </TabsContent>
 
             <TabsContent value="external" className="min-h-0 flex-1 space-y-4 overflow-y-auto pt-2">
