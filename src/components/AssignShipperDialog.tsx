@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bike } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -148,13 +147,15 @@ export function AssignShipperDialog({
       open={order != null}
       onOpenChange={(v) => !busy && onOpenChange(v)}
       variant="form-sheet"
-      className="max-h-[90vh] overflow-y-auto"
+      className="max-h-[90vh] w-full overflow-y-auto sm:!w-[520px] sm:!max-w-[520px]"
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
         <div>
-          <M3SheetTitle>Gán Shipper</M3SheetTitle>
+          <M3SheetTitle>Gán shipper</M3SheetTitle>
           <p className="lab muted" style={{ margin: 0 }}>
-            Đơn hàng: <span className="num" style={{ fontWeight: 600 }}>{order?.code}</span>
+            Đơn <span className="num" style={{ fontWeight: 700, color: "var(--on-surface)" }}>{order?.code}</span>
+            {order ? ` · ${order.quantity ?? 1} kiện` : ""}
+            {order?.weightKg != null ? ` · ${formatWeight(order.weightKg)} kg` : ""}
           </p>
         </div>
         <M3SheetClose />
@@ -167,20 +168,15 @@ export function AssignShipperDialog({
         ) : null}
         {order ? (
           <Tabs value={tab} onValueChange={(v) => !busy && setTab(v as typeof tab)}>
-            <TabsList
-              className={cn(
-                "grid h-auto w-full gap-1",
-                canExternal && onExternal ? "grid-cols-3" : "grid-cols-2",
-              )}
-            >
-              <TabsTrigger value="internal" className="text-xs sm:text-sm">
+            <TabsList className="grid h-auto w-full gap-0" style={{ gridTemplateColumns: canExternal && onExternal ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))" }}>
+              <TabsTrigger value="internal" className="w-full text-xs sm:text-sm">
                 Nội bộ
               </TabsTrigger>
-              <TabsTrigger value="partner" className="text-xs sm:text-sm">
+              <TabsTrigger value="partner" className="w-full text-xs sm:text-sm">
                 Đối tác vận chuyển
               </TabsTrigger>
               {canExternal && onExternal ? (
-                <TabsTrigger value="external" className="text-xs sm:text-sm">
+                <TabsTrigger value="external" className="w-full text-xs sm:text-sm">
                   Thuê shipper ngoài
                 </TabsTrigger>
               ) : null}
@@ -282,29 +278,7 @@ export function AssignShipperDialog({
               </Button>
             </TabsContent>
 
-            <TabsContent value="partner" className="space-y-3 pt-2">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCourier("AHAMOVE")}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium",
-                    courier === "AHAMOVE" ? "border-primary bg-primary/5" : "hover:bg-muted/50",
-                  )}
-                >
-                  <Bike className="h-4 w-4 text-primary" /> Ahamove
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCourier("GRAB")}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium",
-                    courier === "GRAB" ? "border-primary bg-primary/5" : "hover:bg-muted/50",
-                  )}
-                >
-                  <Bike className="h-4 w-4 text-primary" /> Grab Express
-                </button>
-              </div>
+            <TabsContent value="partner" className="space-y-3 pt-3">
               <AhamovePartnerPanel
                 order={order}
                 busy={busy}
@@ -312,6 +286,7 @@ export function AssignShipperDialog({
                 onDone={finish}
                 purpose={purpose}
                 partner={courier}
+                onPartnerChange={setCourier}
               />
             </TabsContent>
 
@@ -374,6 +349,10 @@ export function AssignShipperDialog({
         ) : null}
     </M3Sheet>
   );
+}
+
+function formatWeight(kg: number) {
+  return kg.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 }
 
 function parseMoneyInput(raw: string): number | null {

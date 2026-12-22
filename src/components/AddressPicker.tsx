@@ -103,11 +103,19 @@ export function AddressPicker({
   placeholder = "Chọn",
   allowMapLink = false,
   onPinChange,
+  hideTrigger = false,
+  open: openProp,
+  onOpenChange,
 }: {
   label: string;
   required?: boolean;
   value?: string;
   onChange: (full: string) => void;
+  /** Ẩn ô tóm tắt; mở popup từ nút bên ngoài. */
+  hideTrigger?: boolean;
+  /** Điều khiển popup từ bên ngoài. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Chỉ xem — không mở được popup nhập địa chỉ. */
   disabled?: boolean;
   /** Gợi ý tỉnh/TP theo lộ trình — chọn sẵn khi chưa có địa chỉ đã xác nhận. */
@@ -119,7 +127,12 @@ export function AddressPicker({
   /** GPS lấy từ link. null khi xác nhận địa chỉ không kèm link. */
   onPinChange?: (pin: { lat: number; lng: number } | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   /** false = trước sáp nhập (V1 có quận/huyện); true = sau sáp nhập (V2, mặc định — Grab/geo 2 cấp). */
   const [isNew, setIsNew] = useState(true);
   const [draftV2, setDraftV2] = useState<DraftV2>(emptyV2);
@@ -364,7 +377,9 @@ export function AddressPicker({
   };
 
   return (
-    <div className="space-y-2">
+    <div className={hideTrigger ? undefined : "space-y-2"}>
+      {hideTrigger ? null : (
+        <>
       <Label className="text-xs font-medium text-muted-foreground">
         {label} {required && <span className="text-destructive">*</span>}
       </Label>
@@ -386,6 +401,8 @@ export function AddressPicker({
         </span>
         {!disabled && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
       </button>
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-md gap-0 overflow-y-auto rounded-2xl border-0 p-5 sm:max-w-md">
