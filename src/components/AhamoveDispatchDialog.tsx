@@ -469,7 +469,8 @@ export function AhamovePartnerPanel({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row md:items-stretch">
+      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <div className="grid grid-cols-2 gap-3">
         <PartnerCard
           kind="AHAMOVE"
@@ -705,6 +706,12 @@ export function AhamovePartnerPanel({
             </div>
           ) : null}
 
+        </>
+      )}
+      </div>
+      <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--outline-variant)] bg-[var(--lowest,#fff)] pt-3 md:w-[290px] md:border-l md:border-t-0 md:pl-5 md:pt-0">
+        {block ? null : (
+          <>
           <div className="rounded-xl bg-[var(--low)] px-3 py-3 text-sm">
             {(mapEstimate ? false : addrEstLoading) ? (
               <div className="text-[var(--on-surface-variant)]">Đang ước tính phí {brand}…</div>
@@ -733,8 +740,8 @@ export function AhamovePartnerPanel({
             Chi phí đối tác, không cộng vào cước khách
             {advance > 0 ? "." : " và không thu tiền khi giao."}
           </p>
-        </>
-      )}
+          </>
+        )}
       <Button
         className="h-12 w-full rounded-xl bg-[var(--primary)] text-base font-semibold text-[var(--on-primary)] hover:bg-[var(--primary)]/90"
         disabled={busy || !ready || block != null}
@@ -743,6 +750,7 @@ export function AhamovePartnerPanel({
         <Bike className="mr-2 h-4 w-4" />
         {busy ? "Đang gọi…" : `Gọi ${brand}`}
       </Button>
+      </div>
     </div>
   );
 }

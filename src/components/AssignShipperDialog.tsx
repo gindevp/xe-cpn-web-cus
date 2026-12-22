@@ -147,7 +147,7 @@ export function AssignShipperDialog({
       open={order != null}
       onOpenChange={(v) => !busy && onOpenChange(v)}
       variant="form-sheet"
-      className="max-h-[90vh] w-full overflow-y-auto sm:!w-[520px] sm:!max-w-[520px]"
+      className="flex max-h-[90vh] w-full flex-col overflow-hidden sm:!w-[860px] sm:!max-w-[860px]"
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
         <div>
@@ -167,7 +167,11 @@ export function AssignShipperDialog({
           </p>
         ) : null}
         {order ? (
-          <Tabs value={tab} onValueChange={(v) => !busy && setTab(v as typeof tab)}>
+          <Tabs
+            value={tab}
+            onValueChange={(v) => !busy && setTab(v as typeof tab)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <TabsList className="grid h-auto w-full gap-0" style={{ gridTemplateColumns: canExternal && onExternal ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))" }}>
               <TabsTrigger value="internal" className="w-full text-xs sm:text-sm">
                 Nội bộ
@@ -182,7 +186,7 @@ export function AssignShipperDialog({
               ) : null}
             </TabsList>
 
-            <TabsContent value="internal" className="space-y-4 pt-2">
+            <TabsContent value="internal" className="min-h-0 flex-1 space-y-4 overflow-y-auto pt-2">
               <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-3">
                 <span className="text-sm text-muted-foreground">Cước phí</span>
                 <span className="text-lg font-semibold tabular-nums">
@@ -278,7 +282,8 @@ export function AssignShipperDialog({
               </Button>
             </TabsContent>
 
-            <TabsContent value="partner" className="space-y-3 pt-3">
+            <TabsContent value="partner" className="min-h-0 flex-1 overflow-hidden pt-3 data-[state=active]:flex data-[state=active]:flex-col">
+              <div className="min-h-0 flex-1">
               <AhamovePartnerPanel
                 order={order}
                 busy={busy}
@@ -288,9 +293,10 @@ export function AssignShipperDialog({
                 partner={courier}
                 onPartnerChange={setCourier}
               />
+              </div>
             </TabsContent>
 
-            <TabsContent value="external" className="space-y-4 pt-2">
+            <TabsContent value="external" className="min-h-0 flex-1 space-y-4 overflow-y-auto pt-2">
               <div className="space-y-1.5">
                 <Label>Cước phí</Label>
                 <div className="flex h-10 items-center justify-end rounded-md border bg-muted/40 px-3 text-sm font-semibold tabular-nums">
