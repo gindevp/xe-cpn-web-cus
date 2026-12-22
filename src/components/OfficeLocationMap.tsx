@@ -175,12 +175,14 @@ type Props = {
   className?: string;
   /** Ô dán link. Tắt khi link đã nằm trong popup địa chỉ. */
   showLink?: boolean;
+  /** Tắt để con lăn chuột cuộn nội dung quanh bản đồ thay vì phóng to bản đồ. */
+  scrollWheelZoom?: boolean;
 };
 
 /**
  * Bản đồ pin: OpenStreetMap (Leaflet). Không dùng Goong.
  */
-export function OfficeLocationMap({ lat, lng, onPick, className, showLink = true }: Props) {
+export function OfficeLocationMap({ lat, lng, onPick, className, showLink = true, scrollWheelZoom = true }: Props) {
   const mapProvider = "OSM" as const;
   const goongMapTilesKey = "";
   const goongRestKey = "";
@@ -351,7 +353,7 @@ export function OfficeLocationMap({ lat, lng, onPick, className, showLink = true
         const map = L.map(containerRef.current, {
           center: [centerLat, centerLng],
           zoom,
-          scrollWheelZoom: true,
+          scrollWheelZoom,
         });
         addTileLayerWithFallback(L, map);
 
@@ -385,7 +387,7 @@ export function OfficeLocationMap({ lat, lng, onPick, className, showLink = true
       if (resizeTimer) window.clearTimeout(resizeTimer);
       destroy();
     };
-  }, [useGoong, tilesKey, goongHostClass]);
+  }, [useGoong, tilesKey, goongHostClass, scrollWheelZoom]);
 
   useEffect(() => {
     const map = mapRef.current;

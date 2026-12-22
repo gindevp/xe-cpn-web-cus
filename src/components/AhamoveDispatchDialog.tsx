@@ -146,6 +146,8 @@ export function AhamovePartnerPanel({
   const [addressOpen, setAddressOpen] = useState(false);
   const [mapKm, setMapKm] = useState<number | null>(null);
   const [mapFee, setMapFee] = useState<number | null>(null);
+  const [mapPinning, setMapPinning] = useState(true);
+  const [mapPinFailed, setMapPinFailed] = useState(false);
   const [otherEst, setOtherEst] = useState<{ fee: number | null; err: string | null; loading: boolean }>({
     fee: null,
     err: null,
@@ -470,7 +472,7 @@ export function AhamovePartnerPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row md:items-stretch">
-      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-1 pr-2">
+      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
       <div className="grid grid-cols-2 gap-3">
         <PartnerCard
           kind="AHAMOVE"
@@ -571,6 +573,8 @@ export function AhamovePartnerPanel({
                   setUseGps((v) => !v);
                   setMapKm(null);
                   setMapFee(null);
+                  setMapPinning(true);
+                  setMapPinFailed(false);
                 }}
               >
                 <MapPin className="h-3.5 w-3.5" />
@@ -590,6 +594,10 @@ export function AhamovePartnerPanel({
               officeLng={office?.longitude ?? null}
               officeAddress={office?.address}
               onPinChange={setPin}
+              onPinningChange={({ pinning: locating, failed }) => {
+                setMapPinning(locating);
+                setMapPinFailed(failed);
+              }}
               onKmChange={setMapKm}
               onFeeChange={setMapFee}
               showFee={false}
@@ -599,7 +607,7 @@ export function AhamovePartnerPanel({
               groupService={groupService || undefined}
             />
           ) : null}
-          {useGps && !pin && !linkPin ? (
+          {useGps && !pin && !linkPin && !mapPinning && mapPinFailed ? (
             <p className="text-xs text-destructive">Chưa ghim được vị trí — kéo ghim trên bản đồ hoặc bỏ chọn GPS.</p>
           ) : null}
 

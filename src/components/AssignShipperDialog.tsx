@@ -283,7 +283,7 @@ export function AssignShipperDialog({
             </TabsContent>
 
             <TabsContent value="partner" className="min-h-0 flex-1 overflow-hidden pt-3 data-[state=active]:flex data-[state=active]:flex-col">
-              <div className="min-h-0 flex-1">
+              <div className="h-full min-h-0 flex-1 overflow-hidden">
               <AhamovePartnerPanel
                 order={order}
                 busy={busy}

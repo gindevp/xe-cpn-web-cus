@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { OfficeLocationMap } from "@/components/OfficeLocationMap";
 import { geoGeocodeAddress } from "@/lib/api/geo-api";
 import { estimatePickupKm, type AhamoveEstimatePackage } from "@/lib/api/ahamove-api";
@@ -22,6 +23,7 @@ export function HomeDeliveryMap({
   onPinChange,
   showFee = false,
   hideDistance = false,
+  onPinningChange,
   orderCode,
   packages,
   fixedPin = null,
@@ -47,6 +49,8 @@ export function HomeDeliveryMap({
   showFee?: boolean;
   /** Ẩn khối khoảng cách Ahamove, dùng khi bản đồ chỉ để ghim vị trí cho Grab. */
   hideDistance?: boolean;
+  /** Báo ra ngoài khi đang định vị địa chỉ trên bản đồ, và khi định vị thất bại. */
+  onPinningChange?: (state: { pinning: boolean; failed: boolean }) => void;
   /** Truyền mã đơn để phí ước tính gồm kích thước và cân nặng. */
   orderCode?: string;
   /** Kiện form tạo đơn — gửi kèm estimate để tính BULKY / chặn vượt BIKE. */
@@ -62,7 +66,7 @@ export function HomeDeliveryMap({
 }) {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
-  const [pinning, setPinning] = useState(false);
+  const [pinning, setPinning] = useState(true);
   const [pinError, setPinError] = useState<string | null>(null);
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(null);
@@ -86,6 +90,8 @@ export function HomeDeliveryMap({
   onFeeChangeRef.current = onFeeChange;
   const onPinChangeRef = useRef(onPinChange);
   onPinChangeRef.current = onPinChange;
+  const onPinningChangeRef = useRef(onPinningChange);
+  onPinningChangeRef.current = onPinningChange;
 
   useEffect(() => {
     onPinChangeRef.current?.(lat != null && lng != null ? { lat, lng } : null);
@@ -143,6 +149,9 @@ export function HomeDeliveryMap({
     }
     let cancelled = false;
     if (pinTimer.current) clearTimeout(pinTimer.current);
+    // Tính cả khoảng chờ trước khi gọi geocode là đang định vị.
+    setPinning(true);
+    setPinError(null);
     pinTimer.current = setTimeout(() => {
       setPinning(true);
       setPinError(null);
@@ -182,6 +191,10 @@ export function HomeDeliveryMap({
       if (pinTimer.current) clearTimeout(pinTimer.current);
     };
   }, [enabled, address, fixedPin]);
+
+  useEffect(() => {
+    onPinningChangeRef.current?.({ pinning: enabled && pinning, failed: pinError != null });
+  }, [enabled, pinning, pinError]);
 
   // Mỗi lần GPS pin hoặc VP đổi → Ahamove services + estimate KM
   useEffect(() => {
@@ -315,7 +328,8 @@ export function HomeDeliveryMap({
 
   return (
     <div className="w-full min-w-0 space-y-1.5">
-      <p className="text-xs text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {pinning ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--primary)]" aria-hidden /> : null}
         {pinning
           ? "Đang ping bản đồ theo địa chỉ đã chọn…"
           : fixedPin
@@ -324,18 +338,29 @@ export function HomeDeliveryMap({
               ? `Bản đồ ${label} — kéo pin để chỉnh GPS`
               : `Bản đồ ${label} — chọn địa chỉ hoặc dán link trong popup địa chỉ`}
       </p>
-      <OfficeLocationMap
-        showLink={false}
-        className="h-64 min-h-52 w-full max-h-[22rem] overflow-hidden rounded-md border z-0 sm:h-72"
-        lat={lat}
-        lng={lng}
-        onPick={(a, b) => {
-          setLat(a);
-          setLng(b);
-          setPinError(null);
-          setStatusHint(null);
-        }}
-      />
+      <div className="relative">
+        <OfficeLocationMap
+          showLink={false}
+          className="h-64 min-h-52 w-full max-h-[22rem] overflow-hidden rounded-md border z-0 sm:h-72 [touch-action:pan-y]!"
+          scrollWheelZoom={false}
+          lat={lat}
+          lng={lng}
+          onPick={(a, b) => {
+            setLat(a);
+            setLng(b);
+            setPinError(null);
+            setStatusHint(null);
+          }}
+        />
+        {pinning ? (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-md bg-white/55" role="status" aria-live="polite">
+            <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[var(--on-surface)] shadow">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" aria-hidden />
+              Đang ping bản đồ…
+            </span>
+          </div>
+        ) : null}
+      </div>
       {hideDistance ? null : (
       <div
         className={
