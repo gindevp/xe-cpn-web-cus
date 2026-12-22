@@ -21,6 +21,7 @@ export function HomeDeliveryMap({
   onFeeChange,
   onPinChange,
   showFee = false,
+  hideDistance = false,
   orderCode,
   packages,
   fixedPin = null,
@@ -44,6 +45,8 @@ export function HomeDeliveryMap({
   onPinChange?: (pin: { lat: number; lng: number } | null) => void;
   /** Hiện phí Ahamove ước tính bên cạnh KM. */
   showFee?: boolean;
+  /** Ẩn khối khoảng cách Ahamove, dùng khi bản đồ chỉ để ghim vị trí cho Grab. */
+  hideDistance?: boolean;
   /** Truyền mã đơn để phí ước tính gồm kích thước và cân nặng. */
   orderCode?: string;
   /** Kiện form tạo đơn — gửi kèm estimate để tính BULKY / chặn vượt BIKE. */
@@ -182,7 +185,7 @@ export function HomeDeliveryMap({
 
   // Mỗi lần GPS pin hoặc VP đổi → Ahamove services + estimate KM
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || hideDistance) return;
     if (!isApiEnabled()) {
       setDistanceKm(null);
       setServiceId(null);
@@ -297,6 +300,7 @@ export function HomeDeliveryMap({
     bulkyTier,
     tipUnits,
     groupService,
+    hideDistance,
   ]);
 
   function toastKey(key: string, message: string, kind: "error" | "success" = "error") {
@@ -332,6 +336,7 @@ export function HomeDeliveryMap({
           setStatusHint(null);
         }}
       />
+      {hideDistance ? null : (
       <div
         className={
           "rounded-md border px-3 py-2 text-sm " +
@@ -389,6 +394,7 @@ export function HomeDeliveryMap({
           <span className="text-muted-foreground">Chưa có KM — chọn đủ VP (có GPS) + địa chỉ</span>
         )}
       </div>
+      )}
     </div>
   );
 }

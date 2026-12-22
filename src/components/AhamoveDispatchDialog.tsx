@@ -186,8 +186,8 @@ export function AhamovePartnerPanel({
   const advance = pickupJob || block ? 0 : ahamoveDue(order);
 
   const hasAddress = address.trim().length > 0;
-  /** Ahamove: ghim map hoặc link GG. Grab: chỉ link Google Maps (không OSM). */
-  const gps = grab ? linkPin : useGps ? pin : linkPin;
+  /** Ghim trên bản đồ đang mở thì dùng vị trí ghim; còn lại dùng GPS từ link Google Maps. */
+  const gps = useGps ? (pin ?? linkPin) : linkPin;
 
   const [addrEst, setAddrEst] = useState<{
     km: number | null;
@@ -239,8 +239,7 @@ export function AhamovePartnerPanel({
     setAddrEst(null);
     setAddrEstErr(null);
     const addr = address.trim();
-    // Grab: chỉ GPS từ link Google Maps (linkPin / đã lưu lúc tạo đơn). Không dùng ghim OSM.
-    const mapsPin = linkPin;
+    const mapsPin = useGps ? (pin ?? linkPin) : linkPin;
     if (officeLat == null || officeLng == null) {
       setAddrEstLoading(false);
       return;
@@ -312,7 +311,7 @@ export function AhamovePartnerPanel({
   useEffect(() => {
     setOtherEst({ fee: null, err: null, loading: false });
     const addr = address.trim();
-    const mapsPin = linkPin;
+    const mapsPin = useGps ? (pin ?? linkPin) : linkPin;
     if (block || officeLat == null || officeLng == null) return;
     if (addr.length < 8 && !mapsPin) return;
     let cancelled = false;
@@ -367,9 +366,9 @@ export function AhamovePartnerPanel({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [address, officeLat, officeLng, officeAddress, orderCode, linkPin, grab, orderAddress, block]);
+  }, [address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, useGps, grab, orderAddress, block]);
 
-  const ready = grab ? hasAddress || linkPin != null : useGps ? pin != null : hasAddress;
+  const ready = useGps ? pin != null || linkPin != null || (grab && hasAddress) : grab ? hasAddress || linkPin != null : hasAddress;
 
   const submit = async () => {
     if (!ready) return;
@@ -406,6 +405,7 @@ export function AhamovePartnerPanel({
   };
 
   const mapEstimate = !grab && useGps;
+  const pinnedEstimate = useGps && (pin != null || linkPin != null);
   const selectedKm = mapEstimate ? mapKm : addrEst?.km ?? null;
   const selectedParts = resolveAhamoveFeeParts({
     fee: mapEstimate ? mapFee : addrEst?.fee ?? null,
@@ -470,7 +470,7 @@ export function AhamovePartnerPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row md:items-stretch">
-      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-1 pr-2">
       <div className="grid grid-cols-2 gap-3">
         <PartnerCard
           kind="AHAMOVE"
@@ -555,7 +555,7 @@ export function AhamovePartnerPanel({
               <span className="flex min-w-0 items-center gap-1.5 text-[var(--on-surface-variant)]">
                 <Route className="h-3.5 w-3.5 shrink-0" />
                 {selectedKm != null && !Number.isNaN(selectedKm)
-                  ? `${selectedKm.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km ${mapEstimate ? "theo vị trí ghim" : "theo địa chỉ"}`
+                  ? `${selectedKm.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km ${mapEstimate || pinnedEstimate ? "theo vị trí ghim" : "theo địa chỉ"}`
                   : addrEstLoading
                     ? "Đang tính khoảng cách…"
                     : "Chưa có khoảng cách"}
@@ -564,15 +564,13 @@ export function AhamovePartnerPanel({
                 type="button"
                 className={cn(
                   "flex shrink-0 items-center gap-1 font-medium text-[var(--primary)]",
-                  !grab && useGps && "underline",
+                  useGps && "underline",
                 )}
+                aria-pressed={useGps}
                 onClick={() => {
-                  if (grab) setAddressOpen(true);
-                  else {
-                    setUseGps((v) => !v);
-                    setMapKm(null);
-                    setMapFee(null);
-                  }
+                  setUseGps((v) => !v);
+                  setMapKm(null);
+                  setMapFee(null);
                 }}
               >
                 <MapPin className="h-3.5 w-3.5" />
@@ -581,9 +579,10 @@ export function AhamovePartnerPanel({
             </div>
           </div>
 
-          {!grab && useGps ? (
+          {useGps ? (
             <HomeDeliveryMap
               enabled={useGps}
+              hideDistance={grab}
               address={address}
               fixedPin={linkPin}
               label={pickupJob ? `lấy ${brand}` : `giao ${brand}`}
@@ -600,7 +599,7 @@ export function AhamovePartnerPanel({
               groupService={groupService || undefined}
             />
           ) : null}
-          {!grab && useGps && !pin ? (
+          {useGps && !pin && !linkPin ? (
             <p className="text-xs text-destructive">Chưa ghim được vị trí — kéo ghim trên bản đồ hoặc bỏ chọn GPS.</p>
           ) : null}
 
@@ -793,7 +792,7 @@ function PartnerCard({
       title={error ?? undefined}
       className={cn(
         "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors",
-        selected ? "border-[var(--primary)] bg-[var(--primary-container)]/40 ring-1 ring-[var(--primary)]" : "border-[var(--outline-variant)] hover:bg-[var(--low)]",
+        selected ? "border-[var(--primary)] bg-[var(--primary-container)]/40 ring-1 ring-inset ring-[var(--primary)]" : "border-[var(--outline-variant)] hover:bg-[var(--low)]",
       )}
     >
       <span
