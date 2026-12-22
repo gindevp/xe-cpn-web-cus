@@ -1251,14 +1251,14 @@ export async function ahamoveClaimShipDebt(code: string) {
   return apiRequest(`/api/orders/${encodeURIComponent(code)}/ahamove/claim-debt`, { method: "POST" });
 }
 
-/** Hủy đơn Ahamove khi tài xế chưa lấy hàng → FAILED_DELIVERY. */
+/** Gọi Grab giao tận nơi. */
 export async function grabDispatch(
   code: string,
   body: { lat?: number; lng?: number; address?: string; remarks?: string; bulkyTier?: string; tipUnits?: number },
 ) {
   return apiRequest(`/api/orders/${encodeURIComponent(code)}/grab/dispatch`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
 }
 
@@ -1268,14 +1268,14 @@ export async function grabPickupDispatch(
 ) {
   return apiRequest(`/api/orders/${encodeURIComponent(code)}/grab/dispatch-pickup`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
 }
 
 export async function grabCancel(code: string, reason?: string) {
   return apiRequest(`/api/orders/${encodeURIComponent(code)}/grab/cancel`, {
     method: "POST",
-    body: JSON.stringify({ reason }),
+    body: { reason },
   });
 }
 
