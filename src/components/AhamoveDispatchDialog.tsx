@@ -470,8 +470,114 @@ export function AhamovePartnerPanel({
     </button>
   );
 
+  const optionFields = (
+    <div className="space-y-4">
+      {!grab ? (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-semibold">
+            Loại xe
+            {availableGroups != null && availableGroups.length === 0 ? " — khu vực chưa có dịch vụ" : ""}
+          </Label>
+          <div className="flex flex-wrap gap-2">
+            {vehicleChoices.map((c) => {
+              const on = groupService === c.id;
+              return (
+                <button
+                  key={c.id || "auto"}
+                  type="button"
+                  onClick={() => {
+                    setGroupService(c.id);
+                    if (c.id && c.id !== "BIKE") setBulkyTier("");
+                  }}
+                  className={chipClass(on)}
+                >
+                  {c.title}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-[var(--on-surface-variant)]">
+            {groupService && groupService !== "BIKE"
+              ? vehicleChoices.find((c) => c.id === groupService)?.size
+              : "Ưu tiên xe máy, hàng vượt cỡ thì chuyển Van / xe tải."}
+          </p>
+          {addrEst?.bikeHint ? <p className="text-xs text-[var(--on-surface-variant)]">{addrEst.bikeHint}</p> : null}
+        </div>
+      ) : null}
+
+      {grab ? (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-semibold">Loại xe</Label>
+          <div className="flex flex-wrap gap-2">
+            {GRAB_VEHICLES.map((c) => (
+              <button key={c.id || "bike"} type="button" onClick={() => setBulkyTier(c.id)} className={chipClass(bulkyTier === c.id)}>
+                {c.title}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-[var(--on-surface-variant)]">{GRAB_SIZE_HINT[bulkyTier] ?? GRAB_SIZE_HINT[""]}</p>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-semibold">Phụ phí hàng cồng kềnh</Label>
+          <div className="flex flex-wrap gap-2">
+            {BULKY_CHOICES.map((c) => (
+              <button
+                key={c.id || "standard"}
+                type="button"
+                disabled={bulkyDisabled}
+                onClick={() => setBulkyTier(c.id)}
+                className={chipClass(bulkyTier === c.id, bulkyDisabled)}
+              >
+                {c.title} <span className="font-normal">{c.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-[var(--on-surface-variant)]">
+            {bulkyDisabled ? "Van/xe tải không dùng phụ phí cồng kềnh xe máy." : bulkyChoice.size}
+          </p>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <Label className="text-sm font-semibold">Tip tài xế</Label>
+        <div className="flex flex-wrap gap-2">
+          {TIP_CHOICES.map((n) => (
+            <button key={n} type="button" onClick={() => setTipUnits(n)} className={chipClass(tipUnits === n)}>
+              {n === 0 ? "Không" : `${n * 5}k`}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--on-surface-variant)]">
+          {grab
+            ? "Chọn trước khi gọi. Giao thành công hệ thống mới trả tip; đơn tài xế phải ứng cước thì Grab không nhận tip."
+            : "Cộng vào phí đối tác, tối đa 30k mỗi đơn."}
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-sm font-semibold">Ghi chú cho tài xế</Label>
+        <Input
+          className="h-11 rounded-lg"
+          value={remarks}
+          maxLength={200}
+          placeholder="VD: gọi trước khi đến, hàng dễ vỡ"
+          onChange={(e) => setRemarks(e.target.value)}
+        />
+      </div>
+
+      {advance > 0 ? (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">
+          Tài xế sẽ ứng <strong>{advance.toLocaleString("vi-VN")}đ</strong> khi đến lấy, rồi thu lại{" "}
+          {advance.toLocaleString("vi-VN")}đ của người nhận. Đơn vẫn <strong>chưa thu</strong> lúc gọi. Khi ship đến,
+          điều phối quét bàn giao trên app thì mới chuyển <strong>đã thanh toán nhận ứng</strong>.
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row md:items-stretch">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto md:flex-row md:items-stretch md:overflow-hidden">
       <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-1 pr-2">
       <div className="grid grid-cols-2 gap-3">
         <PartnerCard
@@ -611,112 +717,17 @@ export function AhamovePartnerPanel({
             <p className="text-xs text-destructive">Chưa ghim được vị trí — kéo ghim trên bản đồ hoặc bỏ chọn GPS.</p>
           ) : null}
 
-          {!grab ? (
-            <div className="space-y-1.5">
-              <Label className="text-sm font-semibold">
-                Loại xe
-                {availableGroups != null && availableGroups.length === 0 ? " — khu vực chưa có dịch vụ" : ""}
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {vehicleChoices.map((c) => {
-                  const on = groupService === c.id;
-                  return (
-                    <button
-                      key={c.id || "auto"}
-                      type="button"
-                      onClick={() => {
-                        setGroupService(c.id);
-                        if (c.id && c.id !== "BIKE") setBulkyTier("");
-                      }}
-                      className={chipClass(on)}
-                    >
-                      {c.title}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-[var(--on-surface-variant)]">
-                {groupService && groupService !== "BIKE"
-                  ? vehicleChoices.find((c) => c.id === groupService)?.size
-                  : "Ưu tiên xe máy, hàng vượt cỡ thì chuyển Van / xe tải."}
-              </p>
-              {addrEst?.bikeHint ? <p className="text-xs text-[var(--on-surface-variant)]">{addrEst.bikeHint}</p> : null}
-            </div>
-          ) : null}
-
-          {grab ? (
-            <div className="space-y-1.5">
-              <Label className="text-sm font-semibold">Loại xe</Label>
-              <div className="flex flex-wrap gap-2">
-                {GRAB_VEHICLES.map((c) => (
-                  <button key={c.id || "bike"} type="button" onClick={() => setBulkyTier(c.id)} className={chipClass(bulkyTier === c.id)}>
-                    {c.title}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-[var(--on-surface-variant)]">{GRAB_SIZE_HINT[bulkyTier] ?? GRAB_SIZE_HINT[""]}</p>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <Label className="text-sm font-semibold">Phụ phí hàng cồng kềnh</Label>
-              <div className="flex flex-wrap gap-2">
-                {BULKY_CHOICES.map((c) => (
-                  <button
-                    key={c.id || "standard"}
-                    type="button"
-                    disabled={bulkyDisabled}
-                    onClick={() => setBulkyTier(c.id)}
-                    className={chipClass(bulkyTier === c.id, bulkyDisabled)}
-                  >
-                    {c.title} <span className="font-normal">{c.label}</span>
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-[var(--on-surface-variant)]">
-                {bulkyDisabled ? "Van/xe tải không dùng phụ phí cồng kềnh xe máy." : bulkyChoice.size}
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label className="text-sm font-semibold">Tip tài xế</Label>
-            <div className="flex flex-wrap gap-2">
-              {TIP_CHOICES.map((n) => (
-                <button key={n} type="button" onClick={() => setTipUnits(n)} className={chipClass(tipUnits === n)}>
-                  {n === 0 ? "Không" : `${n * 5}k`}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-[var(--on-surface-variant)]">
-              {grab
-                ? "Chọn trước khi gọi. Giao thành công hệ thống mới trả tip; đơn tài xế phải ứng cước thì Grab không nhận tip."
-                : "Cộng vào phí đối tác, tối đa 30k mỗi đơn."}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-sm font-semibold">Ghi chú cho tài xế</Label>
-            <Input
-              className="h-11 rounded-lg"
-              value={remarks}
-              maxLength={200}
-              placeholder="VD: gọi trước khi đến, hàng dễ vỡ"
-              onChange={(e) => setRemarks(e.target.value)}
-            />
-          </div>
-
-          {advance > 0 ? (
-            <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">
-              Tài xế sẽ ứng <strong>{advance.toLocaleString("vi-VN")}đ</strong> khi đến lấy, rồi thu lại{" "}
-              {advance.toLocaleString("vi-VN")}đ của người nhận. Đơn vẫn <strong>chưa thu</strong> lúc gọi. Khi ship đến,
-              điều phối quét bàn giao trên app thì mới chuyển <strong>đã thanh toán nhận ứng</strong>.
-            </div>
-          ) : null}
+          {!useGps ? optionFields : null}
 
         </>
       )}
       </div>
-      <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--outline-variant)] bg-[var(--lowest,#fff)] pt-3 md:w-[290px] md:border-l md:border-t-0 md:pl-5 md:pt-0">
+      <div className={cn(
+        "flex min-h-0 shrink-0 flex-col gap-3 border-t border-[var(--outline-variant)] bg-[var(--lowest,#fff)] pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0",
+        useGps ? "md:w-[340px]" : "md:w-[290px]",
+      )}>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+        {block ? null : useGps ? optionFields : null}
         {block ? null : (
           <>
           <div className="rounded-xl bg-[var(--low)] px-3 py-3 text-sm">
@@ -749,8 +760,9 @@ export function AhamovePartnerPanel({
           </p>
           </>
         )}
+        </div>
       <Button
-        className="h-12 w-full rounded-xl bg-[var(--primary)] text-base font-semibold text-[var(--on-primary)] hover:bg-[var(--primary)]/90"
+        className="h-12 w-full shrink-0 rounded-xl bg-[var(--primary)] text-base font-semibold text-[var(--on-primary)] hover:bg-[var(--primary)]/90"
         disabled={busy || !ready || block != null}
         onClick={() => void submit()}
       >
