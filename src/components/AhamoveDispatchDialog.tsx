@@ -104,11 +104,9 @@ const GRAB_SIZE_HINT: Record<string, string> = {
   TIER_4: "Hàng lớn. Giá là báo giá Grab cho loại xe này.",
 };
 
+// Grab chỉ kích hoạt xe máy cho tài khoản này, nên không hiện Ô tô, Van và Xe tải.
 const GRAB_VEHICLES = [
   { id: "", title: "Xe máy", size: "Hàng nhỏ" },
-  { id: "TIER_2", title: "Ô tô", size: "Hàng vừa" },
-  { id: "TIER_3", title: "Van", size: "Hàng cồng kềnh" },
-  { id: "TIER_4", title: "Xe tải", size: "Hàng lớn" },
 ] as const;
 
 const TIP_UNIT = 5000;
@@ -271,7 +269,7 @@ export function AhamovePartnerPanel({
                   pinLng: d.lng,
                 }))),
                 orderCode,
-                bulkyTier,
+                bulkyTier: "",
               })
             : estimatePickupKm({
                 officeLat,
@@ -384,7 +382,7 @@ export function AhamovePartnerPanel({
         lng: drop.lng,
         address: drop.address || undefined,
         remarks: remarks.trim() || undefined,
-        bulkyTier: grab || !groupService || groupService === "BIKE" ? bulkyTier : "",
+        bulkyTier: grab ? "" : !groupService || groupService === "BIKE" ? bulkyTier : "",
         tipUnits,
         ...(grab || !groupService ? {} : { groupService }),
       };
@@ -431,7 +429,7 @@ export function AhamovePartnerPanel({
         ? selectedTotalRaw
         : Math.max(0, selectedTotalRaw - tipAmount - bulkyAmount);
   const vehicleLabel = grab
-    ? (GRAB_VEHICLES.find((c) => c.id === bulkyTier)?.title ?? "Xe máy")
+    ? "Xe máy"
     : (vehicleChoices.find((c) => c.id === groupService)?.title ?? "Tự chọn");
 
   const selectedFeeForCard = grab ? selectedTotalRaw : baseFee;
@@ -515,7 +513,7 @@ export function AhamovePartnerPanel({
               </button>
             ))}
           </div>
-          <p className="text-xs text-[var(--on-surface-variant)]">{GRAB_SIZE_HINT[bulkyTier] ?? GRAB_SIZE_HINT[""]}</p>
+          <p className="text-xs text-[var(--on-surface-variant)]">{GRAB_SIZE_HINT[""]}</p>
         </div>
       ) : (
         <div className="space-y-1.5">
