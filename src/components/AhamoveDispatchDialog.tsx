@@ -269,6 +269,7 @@ export function AhamovePartnerPanel({
                   pinLng: d.lng,
                 }))),
                 orderCode,
+                pickup: pickupJob,
                 bulkyTier: "",
               })
             : estimatePickupKm({
@@ -307,7 +308,7 @@ export function AhamovePartnerPanel({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [useGps, address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, bulkyTier, tipUnits, grab, groupService]);
+  }, [useGps, address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, bulkyTier, tipUnits, grab, groupService, pickupJob, orderAddress]);
   useEffect(() => {
     setOtherEst({ fee: null, err: null, loading: false });
     const addr = address.trim();
@@ -341,6 +342,7 @@ export function AhamovePartnerPanel({
                   pinLng: d.lng,
                 }))),
                 orderCode,
+                pickup: pickupJob,
                 bulkyTier: "",
               });
           if (cancelled) return;
@@ -366,7 +368,7 @@ export function AhamovePartnerPanel({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, useGps, grab, orderAddress, block]);
+  }, [address, officeLat, officeLng, officeAddress, orderCode, linkPin, pin, useGps, grab, orderAddress, block, pickupJob]);
 
   const ready = useGps ? pin != null || linkPin != null || (grab && hasAddress) : grab ? hasAddress || linkPin != null : hasAddress;
 
