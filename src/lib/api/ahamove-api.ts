@@ -126,6 +126,7 @@ export async function estimateGrab(body: {
   pinLng?: number;
   pinAddress?: string;
   orderCode?: string;
+  pickup?: boolean;
   bulkyTier?: string;
 }): Promise<AhamovePickupKmResult> {
   return apiRequest<AhamovePickupKmResult>("/api/grab/estimate", {
