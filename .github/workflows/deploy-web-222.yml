@@ -1,6 +1,8 @@
 name: Deploy web cus 222
 
 on:
+  push:
+    branches: [prepare-deploy-222]
   workflow_dispatch:
 
 concurrency:
@@ -46,7 +48,7 @@ jobs:
           script_stop: true
           script: |
             set -eu
-            test "$(id -u)" = 0
+            docker info >/dev/null
             base=/opt/cpn-web-cus-222
             install -d "$base"
             rm -rf "$base/.output.next"
