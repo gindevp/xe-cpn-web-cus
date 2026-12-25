@@ -2,7 +2,7 @@ name: Deploy web cus 222
 
 on:
   push:
-    branches: [prepare-deploy-222]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
