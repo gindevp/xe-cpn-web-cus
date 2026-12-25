@@ -932,27 +932,6 @@ export function putInvoiceAutoIssue(enabled: boolean) {
   });
 }
 
-/** Thuế suất HĐĐT theo ngày xuất: trước changeDate dùng rateBefore, từ changeDate dùng rateAfter. */
-export type InvoiceVatPolicy = {
-  rateBefore: number;
-  rateAfter: number;
-  /** yyyy-MM-dd */
-  changeDate: string;
-  /** Thuế suất đang áp dụng hôm nay (BE tính theo giờ VN). */
-  currentRate: number;
-};
-
-export function fetchInvoiceVat() {
-  return apiRequest<InvoiceVatPolicy>("/api/admin/invoice-vat");
-}
-
-export function putInvoiceVat(policy: Pick<InvoiceVatPolicy, "rateBefore" | "rateAfter" | "changeDate">) {
-  return apiRequest<InvoiceVatPolicy>("/api/admin/invoice-vat", {
-    method: "PUT",
-    body: policy,
-  });
-}
-
 /** Tài khoản nhận tiền NV nộp trên app (VietQR): BIN ngân hàng + STK + chủ TK + mẫu nội dung chuyển khoản. */
 export type DepositAccount = {
   bankBin?: string | null;

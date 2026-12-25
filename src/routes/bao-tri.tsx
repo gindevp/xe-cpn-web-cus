@@ -13,12 +13,9 @@ import {
   putDepositAccount,
   type DepositAccount,
   fetchInvoiceAutoIssue,
-  fetchInvoiceVat,
   fetchMaintenancePolicy,
   putInvoiceAutoIssue,
-  putInvoiceVat,
   type InvoiceAutoIssuePolicy,
-  type InvoiceVatPolicy,
   fetchMobileAppVersion,
   fetchSessionPolicy,
   fetchTrackLookupPolicy,
@@ -101,12 +98,7 @@ function Page() {
       {tab === "tra-cuu" ? <TrackLookupTab /> : null}
       {tab === "update" ? <MobileAppVersionTab /> : null}
       {tab === "giong-quet" ? <ScanVoiceTab /> : null}
-      {tab === "hoa-don" ? (
-        <>
-          <InvoiceAutoIssueTab />
-          <InvoiceVatSection />
-        </>
-      ) : null}
+      {tab === "hoa-don" ? <InvoiceAutoIssueTab /> : null}
       {tab === "nop-tien" ? <DepositAccountTab /> : null}
     </div>
   );
@@ -477,106 +469,6 @@ function InvoiceAutoIssueTab() {
   );
 }
 
-const VAT_RATE_OPTIONS = [
-  { value: "0", label: "0%" },
-  { value: "5", label: "5%" },
-  { value: "8", label: "8%" },
-  { value: "10", label: "10%" },
-];
-
-/** Thuế suất HĐĐT theo ngày xuất — đổi trên màn này, không cần deploy. */
-function InvoiceVatSection() {
-  const { session } = useAuth();
-  const writable = canWrite(session?.role, "bao-tri");
-  const [f, setF] = useState<InvoiceVatPolicy | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!isApiEnabled()) return;
-    fetchInvoiceVat()
-      .then((p) => {
-        if (!cancelled) setF(p);
-      })
-      .catch((e: any) => {
-        if (!cancelled) toast.error(e?.message ?? "Không tải được thuế suất HĐĐT");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const save = async () => {
-    if (!f) return;
-    if (!writable) return toast.error("Tài khoản không có quyền ghi màn này");
-    if (!f.changeDate) return toast.error("Chọn ngày bắt đầu áp dụng thuế suất mới");
-    setSaving(true);
-    try {
-      setF(await putInvoiceVat({ rateBefore: f.rateBefore, rateAfter: f.rateAfter, changeDate: f.changeDate }));
-      toast.success("Đã lưu thuế suất HĐĐT");
-    } catch (e: any) {
-      toast.error(e?.message ?? "Lưu thuế suất HĐĐT thất bại");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <CfgSection
-      icon="percent"
-      title="Thuế suất VAT hoá đơn (MISA)"
-      desc="Thuế suất tính theo ngày xuất hoá đơn. Giá đơn vẫn là giá gồm VAT; chỉ đổi cách tách tiền hàng và thuế trên HĐ."
-    >
-      {!f ? (
-        <CfgLoading />
-      ) : (
-        <>
-          <div className="cfg-grid">
-            <Field label="Thuế suất trước ngày đổi">
-              <SearchableSelect
-                value={String(f.rateBefore)}
-                onValueChange={(v) => setF({ ...f, rateBefore: Number(v) })}
-                options={VAT_RATE_OPTIONS}
-                disabled={!writable}
-              />
-            </Field>
-            <Field label="Thuế suất từ ngày đổi">
-              <SearchableSelect
-                value={String(f.rateAfter)}
-                onValueChange={(v) => setF({ ...f, rateAfter: Number(v) })}
-                options={VAT_RATE_OPTIONS}
-                disabled={!writable}
-              />
-            </Field>
-            <Field label="Ngày bắt đầu áp dụng thuế suất mới">
-              <CfgInput
-                type="date"
-                className="num"
-                value={f.changeDate}
-                disabled={!writable}
-                onChange={(e) => setF({ ...f, changeDate: e.target.value })}
-              />
-            </Field>
-            <div className="lab cfg-wide" style={{ color: "var(--success, #1b873f)" }}>
-              Hôm nay đang áp dụng: {f.currentRate}%
-            </div>
-            <ul className="note cfg-wide" style={{ margin: 0, paddingLeft: 32 }}>
-              <li>Thuế suất theo ngày xuất HĐ (ngày gửi MISA), không theo ngày giao hàng.</li>
-              <li>HĐ đã phát hành giữ nguyên thuế cũ. Chỉ HĐ xuất từ ngày bắt đầu trở đi dùng thuế suất mới.</li>
-            </ul>
-          </div>
-          <CfgSave
-            saving={saving}
-            disabled={!writable}
-            confirmTitle="Lưu thuế suất HĐĐT?"
-            confirmBody={`HĐ xuất từ ${f.changeDate || "ngày đã chọn"} dùng ${f.rateAfter}%. Chỉ lưu khi kế toán đã xác nhận đúng luật.`}
-            onSave={() => void save()}
-          />
-        </>
-      )}
-    </CfgSection>
-  );
-}
 function MaintenanceTab() {
   const { session } = useAuth();
   const writable = canWrite(session?.role, "bao-tri");
