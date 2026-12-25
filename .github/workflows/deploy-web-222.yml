@@ -1,0 +1,70 @@
+name: Deploy web cus 222
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web-cus-222
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository_owner == 'gindevp' && vars.CPN_222_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        env:
+          NITRO_PRESET: node-server
+          VITE_API_BASE_URL: ${{ vars.CPN_222_WEB_API_BASE_URL || 'https://api.cpn.xevietnam.com' }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          tar -C .output -czf cpn-web-cus-222.tgz .
+      - name: Upload
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.CPN_222_SSH_HOST }}
+          username: ${{ secrets.CPN_222_SSH_USER }}
+          key: ${{ secrets.CPN_222_SSH_KEY }}
+          port: ${{ secrets.CPN_222_SSH_PORT }}
+          source: cpn-web-cus-222.tgz
+          target: /tmp/cpn-web-cus-222
+          overwrite: true
+      - name: Start web on 222
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.CPN_222_SSH_HOST }}
+          username: ${{ secrets.CPN_222_SSH_USER }}
+          key: ${{ secrets.CPN_222_SSH_KEY }}
+          port: ${{ secrets.CPN_222_SSH_PORT }}
+          command_timeout: 20m
+          script_stop: true
+          script: |
+            set -eu
+            docker info >/dev/null
+            base=/home/cpn-deploy/cpn-web-prod-222
+            test -d "$base/.output"
+            rm -rf "$base/.output.next"
+            mkdir "$base/.output.next"
+            tar -xzf /tmp/cpn-web-cus-222/cpn-web-cus-222.tgz -C "$base/.output.next"
+            test -f "$base/.output.next/server/index.mjs"
+            rm -rf "$base/.output.prev"
+            if [ -d "$base/.output" ]; then mv "$base/.output" "$base/.output.prev"; fi
+            mv "$base/.output.next" "$base/.output"
+            docker restart cpn-web-prod-222 >/dev/null
+            for i in $(seq 1 20); do
+              if curl -fsS -o /dev/null http://127.0.0.1:8090/login; then exit 0; fi
+              sleep 2
+            done
+            rm -rf "$base/.output"
+            mv "$base/.output.prev" "$base/.output"
+            docker restart cpn-web-prod-222 >/dev/null
+            echo "Web health check failed" >&2
+            exit 1
