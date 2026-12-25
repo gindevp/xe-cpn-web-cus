@@ -50,21 +50,40 @@ jobs:
             set -eu
             docker info >/dev/null
             base=/home/cpn-deploy/cpn-web-prod-222
-            test -d "$base/.output"
+            test -f "$base/server/index.mjs"
             rm -rf "$base/.output.next"
             mkdir "$base/.output.next"
             tar -xzf /tmp/cpn-web-cus-222/cpn-web-cus-222.tgz -C "$base/.output.next"
             test -f "$base/.output.next/server/index.mjs"
             rm -rf "$base/.output.prev"
-            if [ -d "$base/.output" ]; then mv "$base/.output" "$base/.output.prev"; fi
-            mv "$base/.output.next" "$base/.output"
+            mkdir "$base/.output.prev"
+            mv "$base/server" "$base/.output.prev/server"
+            mv "$base/public" "$base/.output.prev/public"
+            mv "$base/nitro.json" "$base/.output.prev/nitro.json"
+            rollback() {
+              status=$?
+              if [ "$status" -ne 0 ]; then
+                rm -rf "$base/server" "$base/public"
+                rm -f "$base/nitro.json"
+                [ ! -d "$base/.output.prev/server" ] || mv "$base/.output.prev/server" "$base/server"
+                [ ! -d "$base/.output.prev/public" ] || mv "$base/.output.prev/public" "$base/public"
+                [ ! -f "$base/.output.prev/nitro.json" ] || mv "$base/.output.prev/nitro.json" "$base/nitro.json"
+                docker restart cpn-web-prod-222 >/dev/null 2>&1 || true
+              fi
+            }
+            trap rollback EXIT
+            mv "$base/.output.next/server" "$base/server"
+            mv "$base/.output.next/public" "$base/public"
+            mv "$base/.output.next/nitro.json" "$base/nitro.json"
             docker restart cpn-web-prod-222 >/dev/null
+            healthy=false
             for i in $(seq 1 20); do
-              if curl -fsS -o /dev/null http://127.0.0.1:8090/login; then exit 0; fi
+              if curl -fsS -o /dev/null http://127.0.0.1:8090/login; then healthy=true; break; fi
               sleep 2
             done
-            rm -rf "$base/.output"
-            mv "$base/.output.prev" "$base/.output"
-            docker restart cpn-web-prod-222 >/dev/null
-            echo "Web health check failed" >&2
-            exit 1
+            if [ "$healthy" != true ]; then
+              echo "Web health check failed" >&2
+              exit 1
+            fi
+            trap - EXIT
+            rm -rf "$base/.output.prev" "$base/.output.next"
