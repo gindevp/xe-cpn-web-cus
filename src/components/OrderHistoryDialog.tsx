@@ -562,7 +562,14 @@ export function OrderHistoryDialog({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<EditForm | null>(null);
-  const [doorQuote, setDoorQuote] = useState<{ price: number | null; km: number | null; loading: boolean; error: string }>({
+  const [doorQuote, setDoorQuote] = useState<{
+    price: number | null;
+    km: number | null;
+    loading: boolean;
+    error: string;
+    lat?: number | null;
+    lng?: number | null;
+  }>({
     price: null,
     km: null,
     loading: false,
@@ -788,7 +795,14 @@ export function OrderHistoryDialog({
             setDoorQuote({ price: null, km: null, loading: false, error: "Ahamove không trả khoảng cách." });
             return;
           }
-          setDoorQuote({ price: Number.isFinite(price) ? price : null, km, loading: false, error: "" });
+          setDoorQuote({
+            price: Number.isFinite(price) ? price : null,
+            km,
+            loading: false,
+            error: "",
+            lat: pin?.lat ?? null,
+            lng: pin?.lng ?? null,
+          });
         } catch (e) {
           if (cancelled) return;
           setDoorQuote({
@@ -1000,6 +1014,11 @@ export function OrderHistoryDialog({
       }
       if (fields.receiverAddress) {
         patch.address = form.address.trim() || undefined;
+        // Lưu cùng GPS đã dùng để hiện km. Gửi mỗi chuỗi link Maps thì máy chủ dò lệch.
+        if (form.homeDelivery && doorChanged && doorQuote.lat != null && doorQuote.lng != null) {
+          patch.deliveryLat = doorQuote.lat;
+          patch.deliveryLng = doorQuote.lng;
+        }
       }
       if (fields.homePickup && form.homePickup !== Boolean(o.homePickup)) {
         patch.homePickup = form.homePickup;
