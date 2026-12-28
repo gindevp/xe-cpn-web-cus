@@ -1,4 +1,4 @@
-import type { Order, Role } from "./mock-data";
+import { isPendingCancelRequest, type Order, type Role } from "./mock-data";
 
 /**
  * Ma trận sửa đơn theo sheet "trạng thái" (_X.E Chuyển phát nhanh.xlsx).
@@ -122,10 +122,10 @@ const POST_WAREHOUSE_STAGES = new Set([
 
 type OrderEditShape = Pick<
   Order,
-  "status" | "stage" | "homePickup" | "pickingAt" | "pickupStaff" | "pickedUpAt" | "codAmount"
+  "status" | "stage" | "homePickup" | "homeDelivery" | "pickingAt" | "pickupStaff" | "pickedUpAt" | "codAmount"
 > & {
   returnStage?: string | null;
-  issue?: { resolvedAt?: string } | null;
+  issue?: { type?: string; resolvedAt?: string } | null;
 };
 
 export type OrderEditableFields = {
@@ -308,7 +308,12 @@ function fieldsByStatus(
 
   if (o.status === "DELIVERED") return orderHasCod(o) ? DELIVERED_COD_BANK : NONE;
   if (o.status === "CANCELLED" || o.status === "RETURNED") return NONE;
-  if (o.issue && !o.issue.resolvedAt) return ISSUE_NOTE_ONLY;
+  // Chờ duyệt huỷ: vẫn cho sửa địa chỉ giao tận nơi. Ngoại lệ / thất lạc / hư hỏng thì chỉ ghi chú.
+  if (o.issue && !o.issue.resolvedAt) {
+    if (isPendingCancelRequest(o) && o.homeDelivery)
+      return { ...ISSUE_NOTE_ONLY, receiverAddress: true };
+    return ISSUE_NOTE_ONLY;
+  }
 
   // Hoàn fail: liên hệ hoàn + ghi chú
   if (o.returnStage === "RT_FAILED") return { ...RETURN_ONLY, declaredValue: false };
