@@ -338,13 +338,7 @@ function stepMoney(value: number, max: number, step: number, fee: number) {
   return Math.ceil(over / step) * fee;
 }
 
-/**
- * Phí tận nơi khi OSM/Ahamove chưa ra km cụ thể (địa chỉ POI / tên công ty…).
- * Đồng bộ form khách (tao-don) và form NV (TaoDonDialog).
- */
-export const VAGUE_DOOR_FEE = 50_000;
-
-/** Tính phí tận nơi khi đã có KM (Ahamove); chưa có KM → 0 (form NV áp VAGUE_DOOR_FEE riêng). */
+/** Tính phí tận nơi khi đã có KM (Ahamove); chưa có KM → 0 và không cho tạo đơn tận nơi. */
 export function calcHomeDoorFees(params: {
   chargeKg: number;
   homePickup?: boolean;

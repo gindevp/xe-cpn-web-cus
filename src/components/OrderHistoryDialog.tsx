@@ -61,7 +61,6 @@ import {
   calcDeclaredValueFee,
   calcFare,
   calcHomeDoorFees,
-  VAGUE_DOOR_FEE,
   computeGoodsLineFare,
   sumPackageChargeKg,
 } from "@/lib/pricing";
@@ -720,19 +719,14 @@ export function OrderHistoryDialog({
     const ahaOn = canAhaDoorPrice && useAhaDeliveryPrice;
     if (ahaOn) {
       if (doorQuote.price != null && doorQuote.price > 0) return Math.round(doorQuote.price);
-      const existing = o.deliveryFee ?? 0;
-      if (!form.address.trim()) return doorChanged ? 0 : existing;
-      return Math.max(existing, VAGUE_DOOR_FEE);
+      return o.deliveryFee ?? 0;
     }
     if (doorQuote.km != null && doorQuote.km > 0) {
       const kg = sumPackageChargeKg(form.packages, o.weightKg ?? 0);
       return calcHomeDoorFees({ chargeKg: kg || 1, homeDelivery: true, deliveryKm: doorQuote.km }).deliveryFee;
     }
-    const existing = o.deliveryFee ?? 0;
-    if (!doorChanged && existing > 0 && !needDoorQuote) return existing;
-    if (!form.address.trim()) return doorChanged ? 0 : existing;
-    // Chưa ra km (hoặc đơn cũ phí 0) → tạm 50k như tạo đơn NV/khách.
-    return Math.max(existing, VAGUE_DOOR_FEE);
+    // Giữ phí đã lưu cho đến khi nhân viên sửa; không áp phí tạm khi thiếu khoảng cách.
+    return o.deliveryFee ?? 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     editing,
@@ -895,6 +889,23 @@ export function OrderHistoryDialog({
           toast.error(`Kiện ${missingName.seq}: nhập tên hàng`);
           return;
         }
+      }
+      const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice;
+      if (
+        form.homeDelivery &&
+        !o.linehaulPartnerCode &&
+        (doorChanged || ahaDeliveryOn) &&
+        (doorQuote.loading ||
+          !(doorQuote.km != null && Number.isFinite(doorQuote.km) && doorQuote.km > 0) ||
+          (ahaDeliveryOn && !(doorQuote.price != null && doorQuote.price > 0)) ||
+          !(previewDelivery != null && previewDelivery > 0))
+      ) {
+        toast.error(
+          doorQuote.loading
+            ? "Đang tính khoảng cách giao tận nơi — vui lòng đợi rồi lưu lại."
+            : "Chưa tính được khoảng cách hoặc cước giao tận nơi — vui lòng nhập đúng địa chỉ giao hàng.",
+        );
+        return;
       }
       const goodsFare = pkgsToSave.reduce((s, p) => s + (Number(p.fare) || 0), 0);
       const pickup = fields.homePickup && !form.homePickup ? 0 : (o.pickupFee ?? 0);
@@ -1964,8 +1975,8 @@ export function OrderHistoryDialog({
                         : doorQuote.km != null
                           ? `Theo bảng phí tận nơi · ${doorQuote.km.toFixed(2)} km (khoảng cách Ahamove)`
                           : doorQuote.error
-                            ? `${doorQuote.error} — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`
-                            : `Chưa ra km — tạm ${VAGUE_DOOR_FEE.toLocaleString("vi-VN")}đ`}
+                            ? `${doorQuote.error} — vui lòng nhập đúng địa chỉ giao hàng.`
+                            : "Chưa ra km — vui lòng nhập đúng địa chỉ giao hàng."}
                 </p>
               ) : null}
 

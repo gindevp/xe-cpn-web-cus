@@ -47,7 +47,6 @@ import {
   computeGoodsLineFare,
   isValidVNPhone,
   calcHomeDoorFees,
-  VAGUE_DOOR_FEE,
   sumPackageChargeKg,
   hasRoutePricing,
 } from "@/lib/pricing";
@@ -1349,9 +1348,67 @@ export function TaoDonDialog({
   const doorChargeKg = sumPackageChargeKg(items, totalWeight);
   const codFee = codAmount > 0 ? Number(surchargeExtra || 0) : 0;
 
-  // Phí tận nơi = bảng /phu-phi khi có KM; GTN/LTN đã có địa chỉ mà chưa ra km → mức tối thiểu 50k (như form khách).
+  // Phí tận nơi = bảng /phu-phi khi có KM; chưa có KM thì chưa tính phí và không cho tạo đơn.
   // Tích «Áp giá Aha» (DH/AD): bỏ phụ phí, lấy total_price Ahamove ước tính — áp dụng cả tạo và sửa đơn.
   // Đơn đối tác: giá đã gồm GTN → deliveryFee = 0.
+  const calculatedDoorFees = useMemo(() => {
+    const validKm = (km: number | null) => km != null && Number.isFinite(km) && km > 0;
+    const pickupReady = homePickup && validKm(pickupKm);
+    const deliveryReady = homeDeliver && !isLinehaulDest && validKm(deliverKm);
+    const fees = calcHomeDoorFees({
+      chargeKg: doorChargeKg || 1,
+      homePickup: pickupReady,
+      homeDelivery: deliveryReady,
+      pickupKm: pickupReady ? pickupKm : null,
+      deliveryKm: deliveryReady ? deliverKm : null,
+    });
+    const ahaPickupOn = canAhaDoorPrice && useAhaPickupPrice && homePickup;
+    const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && !isLinehaulDest;
+    return {
+      pickup: !pickupReady
+        ? 0
+        : ahaPickupOn
+          ? ahaPickupFee != null && ahaPickupFee > 0
+            ? ahaPickupFee
+            : 0
+          : fees.pickupFee,
+      delivery: !deliveryReady
+        ? 0
+        : ahaDeliveryOn
+          ? ahaDeliveryFee != null && ahaDeliveryFee > 0
+            ? ahaDeliveryFee
+            : 0
+          : fees.deliveryFee,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    homePickup,
+    homeDeliver,
+    pickupKm,
+    deliverKm,
+    doorChargeKg,
+    doorFees,
+    homeDeliveryDefault,
+    isLinehaulDest,
+    canAhaDoorPrice,
+    useAhaPickupPrice,
+    useAhaDeliveryPrice,
+    ahaPickupFee,
+    ahaDeliveryFee,
+  ]);
+
+  const missingDoorFee = (label: "lấy" | "giao", km: number | null) =>
+    km != null && Number.isFinite(km) && km > 0
+      ? `Chưa tính được cước ${label} tận nơi — vui lòng kiểm tra lại địa chỉ ${label} hàng.`
+      : `Chưa tính được khoảng cách ${label} tận nơi — vui lòng nhập đúng địa chỉ ${label} hàng hoặc ghim vị trí trên bản đồ.`;
+
+  const pickupDoorError =
+    homePickup && !(calculatedDoorFees.pickup > 0) ? missingDoorFee("lấy", pickupKm) : null;
+  const deliveryDoorError =
+    homeDeliver && !isLinehaulDest && !(calculatedDoorFees.delivery > 0)
+      ? missingDoorFee("giao", deliverKm)
+      : null;
+
   useEffect(() => {
     const ahaPickupOn = canAhaDoorPrice && useAhaPickupPrice && homePickup;
     const ahaDeliveryOn = canAhaDoorPrice && useAhaDeliveryPrice && homeDeliver && !isLinehaulDest;
@@ -1360,77 +1417,15 @@ export function TaoDonDialog({
 
     if (isLinehaulDest) {
       setDeliverFee(0);
-      if (ahaPickupOn) {
-        setPickupFee(
-          ahaPickupFee != null && ahaPickupFee > 0
-            ? ahaPickupFee
-            : pickupAddr.trim()
-              ? VAGUE_DOOR_FEE
-              : 0,
-        );
-      } else {
-        const fees = calcHomeDoorFees({
-          chargeKg: doorChargeKg || 1,
-          homePickup,
-          homeDelivery: false,
-          pickupKm: homePickup ? pickupKm : null,
-          deliveryKm: null,
-        });
-        const pickup =
-          homePickup && pickupAddr.trim() && !(pickupKm != null && pickupKm > 0)
-            ? Math.max(fees.pickupFee, VAGUE_DOOR_FEE)
-            : fees.pickupFee;
-        setPickupFee(pickup);
-      }
+      if (partyLocked && !(calculatedDoorFees.pickup > 0)) return;
+      setPickupFee(calculatedDoorFees.pickup);
       return;
     }
 
-    if (ahaPickupOn) {
-      setPickupFee(
-        ahaPickupFee != null && ahaPickupFee > 0
-          ? ahaPickupFee
-          : pickupAddr.trim()
-            ? VAGUE_DOOR_FEE
-            : 0,
-      );
-    } else {
-      const fees = calcHomeDoorFees({
-        chargeKg: doorChargeKg || 1,
-        homePickup,
-        homeDelivery: false,
-        pickupKm: homePickup ? pickupKm : null,
-        deliveryKm: null,
-      });
-      const pickup =
-        homePickup && pickupAddr.trim() && !(pickupKm != null && pickupKm > 0)
-          ? Math.max(fees.pickupFee, VAGUE_DOOR_FEE)
-          : fees.pickupFee;
-      setPickupFee(pickup);
-    }
-
-    if (ahaDeliveryOn) {
-      setDeliverFee(
-        ahaDeliveryFee != null && ahaDeliveryFee > 0
-          ? ahaDeliveryFee
-          : deliverAddr.trim()
-            ? VAGUE_DOOR_FEE
-            : 0,
-      );
-    } else {
-      const fees = calcHomeDoorFees({
-        chargeKg: doorChargeKg || 1,
-        homePickup: false,
-        homeDelivery: homeDeliver,
-        pickupKm: null,
-        deliveryKm: homeDeliver ? deliverKm : null,
-      });
-      const delivery =
-        homeDeliver && deliverAddr.trim() && !(deliverKm != null && deliverKm > 0)
-          ? Math.max(fees.deliveryFee, VAGUE_DOOR_FEE)
-          : fees.deliveryFee;
-      setDeliverFee(delivery);
-    }
+    if (!partyLocked || calculatedDoorFees.pickup > 0) setPickupFee(calculatedDoorFees.pickup);
+    if (!partyLocked || calculatedDoorFees.delivery > 0) setDeliverFee(calculatedDoorFees.delivery);
   }, [
+    calculatedDoorFees,
     partyLocked,
     homePickup,
     homeDeliver,
@@ -1456,8 +1451,12 @@ export function TaoDonDialog({
     if (!homeDeliver || !deliverAddr.trim()) setDeliverKm(null);
   }, [homeDeliver, deliverAddr]);
 
-  const pickupFeeVal = homePickup ? Number(pickupFee || 0) : 0;
-  const deliverFeeVal = homeDeliver ? Number(deliverFee || 0) : 0;
+  const pickupFeeVal = homePickup
+    ? Number((mode === "edit" ? pickupFee : calculatedDoorFees.pickup) || 0)
+    : 0;
+  const deliverFeeVal = homeDeliver
+    ? Number((mode === "edit" ? deliverFee : calculatedDoorFees.delivery) || 0)
+    : 0;
   const declaredValue = items.reduce((s, i) => s + (Number(i.value) || 0), 0);
   // Sửa đơn không nạp lại được giá trị khai báo từng kiện, nên giữ phí khai giá đã lưu để không mất tiền.
   const declaredFee =
@@ -1929,6 +1928,22 @@ export function TaoDonDialog({
       toast.error("Vui lòng chọn VP gửi và VP nhận");
       return;
     }
+    if (mode !== "edit") {
+      const doorError = pickupDoorError ?? deliveryDoorError;
+      if (doorError) {
+        toast.error(doorError);
+        return;
+      }
+    } else {
+      if (canAhaDoorPrice && useAhaPickupPrice && pickupDoorError) {
+        toast.error(pickupDoorError);
+        return;
+      }
+      if (canAhaDoorPrice && useAhaDeliveryPrice && deliveryDoorError) {
+        toast.error(deliveryDoorError);
+        return;
+      }
+    }
     if (!isLinehaulDest && transitPlan?.missingLeg) {
       const l = transitPlan.missingLeg;
       toast.error(`Đơn trung chuyển: chưa có tuyến/lộ trình ${l.fromName} → ${l.toName}. Cấu hình lộ trình rồi tạo lại.`);
@@ -2161,8 +2176,8 @@ export function TaoDonDialog({
         declaredFee,
         discountAmount: discountVND,
         discountCode: normalizeDiscountCode(promoCode) || undefined,
-        pickupFee: Number(pickupFee) || 0,
-        deliveryFee: isLinehaulDest ? 0 : Number(deliverFee) || 0,
+        pickupFee: pickupFeeVal,
+        deliveryFee: isLinehaulDest ? 0 : deliverFeeVal,
         pickupKm: homePickup && pickupKm != null ? pickupKm : undefined,
         deliveryKm: !isLinehaulDest && homeDeliver && deliverKm != null ? deliverKm : undefined,
         route: isLinehaulDest ? selectedLinehaul?.createOrderLabel || "Đối tác" : route,
@@ -2425,7 +2440,13 @@ export function TaoDonDialog({
                         label="Địa chỉ lấy hàng"
                         required
                         value={pickupAddr}
-                        onChange={setPickupAddr}
+                        onChange={(value) => {
+                          if (value.trim() !== pickupAddr.trim()) {
+                            setPickupKm(null);
+                            setAhaPickupFee(null);
+                          }
+                          setPickupAddr(value);
+                        }}
                         onPinChange={setPickupPin}
                         allowMapLink
                         preferredProvince={pickupProvinceHint}
@@ -2458,6 +2479,7 @@ export function TaoDonDialog({
                     ) : null}
                     <HomeDeliveryMap
                       enabled
+                      strict
                       address={pickupAddr}
                       fixedPin={pickupPin}
                       label="lấy tận nơi"
@@ -2656,7 +2678,13 @@ export function TaoDonDialog({
                             label="Địa chỉ giao hàng"
                             required
                             value={deliverAddr}
-                            onChange={setDeliverAddr}
+                            onChange={(value) => {
+                              if (value.trim() !== deliverAddr.trim()) {
+                                setDeliverKm(null);
+                                setAhaDeliveryFee(null);
+                              }
+                              setDeliverAddr(value);
+                            }}
                             onPinChange={setDeliverPin}
                             allowMapLink
                             preferredProvince={deliverProvinceHint}
@@ -2689,6 +2717,7 @@ export function TaoDonDialog({
                         ) : null}
                         <HomeDeliveryMap
                           enabled
+                          strict
                           address={deliverAddr}
                           fixedPin={deliverPin}
                           label="giao tận nơi"
@@ -3028,6 +3057,12 @@ export function TaoDonDialog({
                         ) : null}
                         <FeeLine label="Đã thu" value={paidNow} />
                       </div>
+                      {mode !== "edit" && (pickupDoorError || deliveryDoorError) ? (
+                        <div role="alert" className="lab text-destructive" style={{ marginTop: 8 }}>
+                          {pickupDoorError ? <div>{pickupDoorError}</div> : null}
+                          {deliveryDoorError ? <div>{deliveryDoorError}</div> : null}
+                        </div>
+                      ) : null}
                       <div className="fee-sep" aria-hidden="true" />
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                         <span className="lab">Tổng phải thu</span>
@@ -3062,10 +3097,10 @@ export function TaoDonDialog({
                           <button type="button" className="btn ghost" onClick={requestClear} disabled={saving}>
                             Xoá
                           </button>
-                          <button type="button" className="btn tonal" onClick={() => void submit("save")} disabled={saving}>
+                          <button type="button" className="btn tonal" onClick={() => void submit("save")} disabled={saving || !!pickupDoorError || !!deliveryDoorError}>
                             {saving ? "Đang lưu…" : "Tạo đơn"}
                           </button>
-                          <button type="button" className="btn" onClick={() => void submit("print")} disabled={saving}>
+                          <button type="button" className="btn" onClick={() => void submit("print")} disabled={saving || !!pickupDoorError || !!deliveryDoorError}>
                             {saving ? "Đang lưu…" : "Tạo và in"}
                           </button>
                         </>

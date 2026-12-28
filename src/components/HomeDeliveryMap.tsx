@@ -23,6 +23,7 @@ export function HomeDeliveryMap({
   onPinChange,
   showFee = false,
   hideDistance = false,
+  strict = false,
   onPinningChange,
   orderCode,
   packages,
@@ -49,6 +50,8 @@ export function HomeDeliveryMap({
   showFee?: boolean;
   /** Ẩn khối khoảng cách Ahamove, dùng khi bản đồ chỉ để ghim vị trí cho Grab. */
   hideDistance?: boolean;
+  /** Tạo đơn: xoá khoảng cách cũ ngay khi đổi địa chỉ/VP và không đoán vị trí. */
+  strict?: boolean;
   /** Báo ra ngoài khi đang định vị địa chỉ trên bản đồ, và khi định vị thất bại. */
   onPinningChange?: (state: { pinning: boolean; failed: boolean }) => void;
   /** Truyền mã đơn để phí ước tính gồm kích thước và cân nặng. */
@@ -67,6 +70,7 @@ export function HomeDeliveryMap({
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [pinning, setPinning] = useState(true);
+  const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(null);
@@ -134,6 +138,7 @@ export function HomeDeliveryMap({
     if (fixedPin) {
       setLat(fixedPin.lat);
       setLng(fixedPin.lng);
+      setResolvedAddress(address.trim());
       setPinning(false);
       setPinError(null);
       setStatusHint(null);
@@ -142,6 +147,7 @@ export function HomeDeliveryMap({
     const addr = address.trim();
     if (!addr) {
       // Không xóa pin đã chọn bằng link Maps / kéo map — chỉ bỏ geocode theo địa chỉ.
+      setResolvedAddress("");
       setPinning(false);
       setPinError(null);
       setStatusHint("Dán link Google Maps hoặc kéo pin trên bản đồ để lấy GPS");
@@ -156,9 +162,10 @@ export function HomeDeliveryMap({
       setPinning(true);
       setPinError(null);
       setStatusHint("Đang định vị địa chỉ trên bản đồ…");
-      void geoGeocodeAddress(addr)
+      void (strict ? geoGeocodeAddress(addr, { exactOnly: true }) : geoGeocodeAddress(addr))
         .then((hit) => {
           if (cancelled) return;
+          setResolvedAddress(addr);
           if (hit) {
             setLat(hit.lat);
             setLng(hit.lng);
@@ -175,6 +182,7 @@ export function HomeDeliveryMap({
         })
         .catch((e: any) => {
           if (cancelled) return;
+          setResolvedAddress(addr);
           const msg = e?.message ?? "Lỗi geocode địa chỉ";
           setLat(null);
           setLng(null);
@@ -190,7 +198,7 @@ export function HomeDeliveryMap({
       cancelled = true;
       if (pinTimer.current) clearTimeout(pinTimer.current);
     };
-  }, [enabled, address, fixedPin]);
+  }, [enabled, address, fixedPin, strict]);
 
   useEffect(() => {
     onPinningChangeRef.current?.({ pinning: enabled && pinning, failed: pinError != null });
@@ -199,6 +207,16 @@ export function HomeDeliveryMap({
   // Mỗi lần GPS pin hoặc VP đổi → Ahamove services + estimate KM
   useEffect(() => {
     if (!enabled || hideDistance) return;
+    if (strict) {
+      setDistanceKm(null);
+      emitKm(null);
+      emitFee(null);
+      if (resolvedAddress !== address.trim()) {
+        setKmLoading(false);
+        return;
+      }
+    }
+    let cancelled = false;
     if (!isApiEnabled()) {
       setDistanceKm(null);
       setServiceId(null);
@@ -250,8 +268,9 @@ export function HomeDeliveryMap({
         ...(groupService ? { groupService } : {}),
       })
         .then((r) => {
+          if (cancelled) return;
           const km = r.distanceKm != null ? Number(r.distanceKm) : null;
-          if (km == null || Number.isNaN(km)) {
+          if (km == null || Number.isNaN(km) || (strict && (!Number.isFinite(km) || km <= 0))) {
             const msg = "Ahamove trả về nhưng không có khoảng cách (distance)";
             setDistanceKm(null);
             setServiceId(r.serviceId ?? null);
@@ -282,6 +301,7 @@ export function HomeDeliveryMap({
           );
         })
         .catch((e: any) => {
+          if (cancelled) return;
           const msg = e?.message ?? "Không lấy được KM từ Ahamove";
           setDistanceKm(null);
           setServiceId(null);
@@ -291,12 +311,17 @@ export function HomeDeliveryMap({
           emitFee(null);
           toastKey(`km-fail:${pinReady ? `${lat},${lng}` : addr}:${msg}`, msg);
         })
-        .finally(() => setKmLoading(false));
+        .finally(() => {
+          if (!cancelled) setKmLoading(false);
+        });
     }, 500);
     return () => {
+      if (strict) cancelled = true;
       if (kmTimer.current) clearTimeout(kmTimer.current);
     };
   }, [
+    strict,
+    resolvedAddress,
     enabled,
     officeReady,
     officeLat,

@@ -88,7 +88,10 @@ function firstCoords(rows: GeoSuggestion[]): { lat: number; lng: number } | null
  * Ping map theo địa chỉ đủ (số nhà, phường/xã, huyện, tỉnh).
  * BE định vị bằng Photon (OpenStreetMap), cùng chuỗi địa chỉ đầy đủ.
  */
-export async function geoGeocodeAddress(full: string): Promise<{ lat: number; lng: number } | null> {
+export async function geoGeocodeAddress(
+  full: string,
+  options?: { exactOnly?: boolean },
+): Promise<{ lat: number; lng: number } | null> {
   const raw = full.trim();
   if (!raw) return null;
 
@@ -102,6 +105,15 @@ export async function geoGeocodeAddress(full: string): Promise<{ lat: number; ln
       if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
     } catch {
       // fallback bên dưới
+    }
+  }
+
+  // Tạo đơn tận nơi: chỉ thử địa chỉ đầy đủ, không đoán vị trí theo phường/tỉnh.
+  if (options?.exactOnly) {
+    try {
+      return firstCoords(await geoAutocomplete(raw));
+    } catch {
+      return null;
     }
   }
 
