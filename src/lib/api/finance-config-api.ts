@@ -1089,6 +1089,22 @@ export type BusinessReport = {
   days?: { date: string; sent: number; received: number; revenue: number }[];
   /** Đơn gửi theo khung 2 giờ (giờ VN) — cùng quy tắc cột Đơn gửi. */
   hours?: BusinessHourBucket[];
+  /** Doanh thu theo loại xe, cùng tập đơn với KPI Tổng quan. */
+  vehicles?: VehicleRevenueSplit;
+};
+
+export type VehicleRevenueBucket = {
+  revenue: number;
+  orders: number;
+  trips: number;
+  weightKg: number;
+};
+
+export type VehicleRevenueSplit = {
+  limo: VehicleRevenueBucket;
+  truck: VehicleRevenueBucket;
+  unassigned: VehicleRevenueBucket;
+  totalRevenue: number;
 };
 
 /** Báo cáo kinh doanh màn Tổng quan (KPI + số đơn theo VP, kỳ so sánh lùi 1 tháng). */

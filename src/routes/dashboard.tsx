@@ -52,6 +52,7 @@ import { orderTabStatusLabel } from "@/lib/customer-track-status";
 import { goodsTypeLabel, orderGoodsKinds, packageRows, parseOrderNoteMeta } from "@/lib/package-label";
 import { OrderCodeLink } from "@/components/OrderHistoryDialog";
 import { RouteRevenueTable } from "@/components/RouteRevenueTable";
+import { VehicleRevenueCard } from "@/components/VehicleRevenueCard";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard")({
@@ -1185,6 +1186,16 @@ function DashboardPage() {
 
               <OfficeOrdersChart report={report} loading={reportLoading} />
             </DataLoadingMask>
+
+            <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+              <VehicleRevenueCard
+                data={report?.vehicles}
+                officeLabel={office}
+                from={from}
+                to={to}
+                loading={reportLoading}
+              />
+            </div>
 
             <section className="card stack" style={{ flex: "1 1 100%", minWidth: 0, gap: 16 }}>
               <div className="hr-head">

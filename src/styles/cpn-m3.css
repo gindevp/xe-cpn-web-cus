@@ -625,6 +625,35 @@ body>*:not(#tem-print-root){display:none!important}
 .kg-grid{align-items:center}
 @media (max-width:1680px){.kg .kg-cell.lead .hero{font-size:25px;line-height:36px;letter-spacing:-.4px}.kg-cell.lead{padding:10px 12px}.kg-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:760px){.kg-grid{grid-template-columns:minmax(0,1fr)}.kg-cell.lead+.kg-cell{padding:4px 0 0;border-top:0}}
+.vr{display:flex;flex-direction:column;gap:14px}
+.vr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.vr-help{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--muted,#667085);font-size:13px;cursor:pointer}
+.vr-help .ms{font-size:18px}
+.vr-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--low)}
+.vr-bar i{display:block;height:100%}
+.vr-bar .limo{background:#6d5efc}
+.vr-bar .truck{background:#12b5a0}
+.vr-bar .open{background:#d0d5dd}
+.vr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vr-card{border-radius:16px;padding:14px 16px;min-width:0}
+.vr-limo{background:#f4f1ff}
+.vr-truck{background:#eefaf7}
+.vr-card-head{display:flex;align-items:center;gap:10px}
+.vr-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff}
+.vr-limo .vr-ic{color:#6d5efc}
+.vr-truck .vr-ic{color:#12b5a0}
+.vr-card-title{display:flex;flex-direction:column;min-width:0;flex:1}
+.vr-card-title strong{font-size:15px}
+.vr-card-title span{font-size:12px;color:var(--muted,#667085)}
+.vr-pct{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff}
+.vr-money{font-size:28px;line-height:36px;font-weight:750;letter-spacing:-.4px;margin-top:8px}
+.vr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.vr-stats dt{font-size:12px;color:var(--muted,#667085)}
+.vr-stats dd{margin:2px 0 0;font-weight:700}
+.vr-open{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--low);font-size:13px}
+.vr-open strong{margin-left:auto}
+.vr-open-dot{width:8px;height:8px;border-radius:50%;background:#98a2b3}
+@media (max-width:760px){.vr-grid,.vr-stats{grid-template-columns:minmax(0,1fr)}}
 .sheet.make-sheet{width:min(100%,820px)}
 .make-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
 .mk-total{font-size:16px;font-weight:600;color:var(--on-surface)}
