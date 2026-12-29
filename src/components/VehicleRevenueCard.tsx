@@ -124,7 +124,7 @@ export function VehicleRevenueCard({
             <TooltipContent className="max-w-xs">
               Cùng doanh thu Tổng quan: đơn tạo trong khoảng, theo văn phòng gửi, đã trừ phí giao
               đối tác. Mỗi đơn tính một lần theo chuyến còn hiệu lực được gán sớm nhất. Xe limo là
-              xe khách. Xe tải gồm xe tải và xe đối tác. Chưa xếp xe là đơn chưa được gán chuyến.
+              xe khách. Xe tải gồm xe tải và xe đối tác. Nhóm còn lại gồm đơn chưa xếp xe hoặc chưa rõ loại xe.
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -164,7 +164,7 @@ export function VehicleRevenueCard({
           <div className="vr-open">
             <span className="vr-open-dot" aria-hidden="true" />
             <span>
-              Chưa xếp xe · {pctLabel(open.revenue, total)} · {open.orders.toLocaleString("vi-VN")}{" "}
+              Chưa xếp / chưa rõ loại xe · {pctLabel(open.revenue, total)} · {open.orders.toLocaleString("vi-VN")}{" "}
               đơn
             </span>
             <strong>{moneyShort(open.revenue)}</strong>
