@@ -9,7 +9,7 @@ import { customerCollectBadge, senderFareTreatedCollected } from "@/lib/finance-
 import { orderTabStatusLabel } from "@/lib/customer-track-status";
 import { orderGoodsLabel } from "@/lib/package-label";
 import { isApiEnabled } from "@/lib/api/client";
-import { listOrders } from "@/lib/api/domain-api";
+import { listOrdersPage } from "@/lib/api/domain-api";
 import { compareSearchResults, keywordSearchVariants, orderMatchesQuery } from "@/lib/order-search";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -35,9 +35,69 @@ function mergeOrdersIntoStore(rows: OrderX[]) {
   });
 }
 
-const REMOTE_SIZE = 30;
+const PAGE_SIZE = 20;
+/** Số trang server tối đa mỗi lần bấm "Xem thêm" khi nhiều dòng bị lọc bỏ tại chỗ. */
+const MAX_PAGES_PER_MORE = 3;
 const REMOTE_DEBOUNCE_MS = 400;
 const REMOTE_CACHE_MS = 60_000;
+
+type SearchCursor = { keyword: string; nextPage: number; total: number; done: boolean };
+type RemoteSearch = { rows: OrderX[]; cursors: SearchCursor[]; at: number };
+
+const EMPTY_SEARCH: RemoteSearch = { rows: [], cursors: [], at: 0 };
+
+async function fetchSearchPage(keyword: string, page: number) {
+  const { rows, total } = await listOrdersPage({
+    keyword,
+    page,
+    size: PAGE_SIZE,
+    searchAllOffices: true,
+  });
+  const nextPage = page + 1;
+  const cursor: SearchCursor = {
+    keyword,
+    nextPage,
+    total,
+    done: rows.length < PAGE_SIZE || nextPage * PAGE_SIZE >= total,
+  };
+  return { rows, cursor };
+}
+
+function appendRows(prev: OrderX[], next: OrderX[]): OrderX[] {
+  const byCode = new Map(prev.map((o) => [o.code, o]));
+  for (const o of next) if (!byCode.has(o.code)) byCode.set(o.code, o);
+  return [...byCode.values()];
+}
+
+function hasMoreRemote(search: RemoteSearch): boolean {
+  return search.cursors.some((c) => !c.done);
+}
+
+function mergeMatches(s: string, remote: OrderX[]): OrderX[] {
+  const local = useStore.getState().orders.filter((o) => orderMatchesQuery(o, s));
+  const byCode = new Map<string, OrderX>();
+  for (const o of [...remote, ...local]) {
+    const prev = byCode.get(o.code);
+    if (!prev) {
+      byCode.set(o.code, o);
+      continue;
+    }
+    const prevAt = Date.parse(prev.updatedAt ?? "") || 0;
+    const nextAt = Date.parse(o.updatedAt ?? "") || 0;
+    if (nextAt >= prevAt) byCode.set(o.code, o);
+  }
+  return [...byCode.values()].filter((o) => orderMatchesQuery(o, s)).sort(compareSearchResults);
+}
+
+/** Tổng số đơn khớp, gồm cả các trang server chưa tải. Các biến thể từ khoá trùng nhau nên lấy biến thể lớn nhất. */
+function estimateTotal(s: string, matches: OrderX[], search: RemoteSearch): number {
+  if (!hasMoreRemote(search)) return matches.length;
+  const serverTotal = Math.max(0, ...search.cursors.map((c) => c.total));
+  const loaded = search.rows.length;
+  const kept = search.rows.filter((o) => orderMatchesQuery(o, s)).length;
+  const ratio = loaded ? kept / loaded : 1;
+  return Math.max(matches.length, Math.round(serverTotal * ratio));
+}
 
 /** Ô tìm đơn — đặt giữa header cạnh title. */
 export function GlobalHeaderSearch() {
@@ -48,12 +108,16 @@ export function GlobalHeaderSearch() {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<OrderX[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const reqSeq = useRef(0);
-  /** keyword (lower) → kết quả server; đủ (< REMOTE_SIZE) thì từ khoá dài hơn lọc tại chỗ, không gọi lại. */
-  const remoteCache = useRef(new Map<string, { rows: OrderX[]; at: number }>());
+  const current = useRef<RemoteSearch>(EMPTY_SEARCH);
+  /** keyword (lower) → kết quả server; đã đủ thì từ khoá dài hơn lọc tại chỗ, không gọi lại. */
+  const remoteCache = useRef(new Map<string, RemoteSearch>());
 
-  const cachedRemote = useCallback((s: string): OrderX[] | null => {
+  const cachedRemote = useCallback((s: string): RemoteSearch | null => {
     const key = s.toLocaleLowerCase("vi-VN");
     const now = Date.now();
     for (const [k, v] of remoteCache.current) {
@@ -61,65 +125,113 @@ export function GlobalHeaderSearch() {
         remoteCache.current.delete(k);
         continue;
       }
-      if (k === key) return v.rows;
-      if (key.startsWith(k) && v.rows.length < REMOTE_SIZE)
-        return v.rows.filter((o) => orderMatchesQuery(o, s));
+      if (k === key) return v;
+      if (key.startsWith(k) && !hasMoreRemote(v))
+        return { rows: v.rows.filter((o) => orderMatchesQuery(o, s)), cursors: [], at: v.at };
     }
     return null;
   }, []);
 
-  const showMerged = useCallback((s: string, remote: OrderX[]) => {
-    const local = useStore.getState().orders.filter((o) => orderMatchesQuery(o, s));
-    const byCode = new Map<string, OrderX>();
-    for (const o of [...remote, ...local]) {
-      const prev = byCode.get(o.code);
-      if (!prev) {
-        byCode.set(o.code, o);
-        continue;
-      }
-      const prevAt = Date.parse(prev.updatedAt ?? "") || 0;
-      const nextAt = Date.parse(o.updatedAt ?? "") || 0;
-      if (nextAt >= prevAt) byCode.set(o.code, o);
-    }
-    const merged = [...byCode.values()]
-      .filter((o) => orderMatchesQuery(o, s))
-      .sort(compareSearchResults)
-      .slice(0, 20);
-    setResults(merged);
-    setActiveIdx(0);
-    return merged;
-  }, []);
+  const updateMore = useCallback(
+    (s: string, shown: OrderX[], matches: OrderX[], search: RemoteSearch) => {
+      current.current = search;
+      setHasMore(matches.length > shown.length || hasMoreRemote(search));
+      setTotal(estimateTotal(s, matches, search));
+    },
+    [],
+  );
+
+  const showMerged = useCallback(
+    (s: string, search: RemoteSearch) => {
+      const matches = mergeMatches(s, search.rows);
+      const shown = matches.slice(0, PAGE_SIZE);
+      setResults(shown);
+      setActiveIdx(0);
+      updateMore(s, shown, matches, search);
+      return shown;
+    },
+    [updateMore],
+  );
 
   const fetchRemote = useCallback(
-    async (s: string): Promise<OrderX[]> => {
+    async (s: string): Promise<RemoteSearch> => {
       const hit = cachedRemote(s);
-      if (hit || !isApiEnabled()) return hit ?? [];
+      if (hit || !isApiEnabled()) return hit ?? EMPTY_SEARCH;
       try {
         // "0T12" + biến thể "T12" — BE LIKE exact không khớp mã dạng …01T12…
         const variants = keywordSearchVariants(s);
-        const pages = await Promise.all(
-          variants.map((kw) => listOrders({ keyword: kw, size: REMOTE_SIZE, searchAllOffices: true })),
+        const pages = await Promise.all(variants.map((kw) => fetchSearchPage(kw, 0)));
+        const rows = appendRows(
+          [],
+          pages.flatMap((p) => p.rows),
         );
-        const byCode = new Map<string, OrderX>();
-        for (const rows of pages) {
-          for (const r of rows) byCode.set(r.code, r);
-        }
-        const rows = [...byCode.values()];
-        remoteCache.current.set(s.toLocaleLowerCase("vi-VN"), { rows, at: Date.now() });
+        const search: RemoteSearch = {
+          rows,
+          cursors: pages.map((p) => p.cursor),
+          at: Date.now(),
+        };
+        remoteCache.current.set(s.toLocaleLowerCase("vi-VN"), search);
         if (rows.length) mergeOrdersIntoStore(rows);
-        return rows;
+        return search;
       } catch {
-        return [];
+        return EMPTY_SEARCH;
       }
     },
     [cachedRemote],
   );
 
+  const loadMore = async () => {
+    const s = q.trim();
+    if (loadingMore || s.length < 2) return;
+    const seq = reqSeq.current;
+    const target = results.length + PAGE_SIZE;
+    let search = current.current;
+    let matches = mergeMatches(s, search.rows);
+    setLoadingMore(true);
+    try {
+      for (
+        let i = 0;
+        i < MAX_PAGES_PER_MORE && matches.length < target && hasMoreRemote(search);
+        i++
+      ) {
+        const pages = await Promise.all(
+          search.cursors.map(async (c) =>
+            c.done ? { rows: [], cursor: c } : fetchSearchPage(c.keyword, c.nextPage),
+          ),
+        );
+        if (seq !== reqSeq.current) return;
+        search = {
+          rows: appendRows(
+            search.rows,
+            pages.flatMap((p) => p.rows),
+          ),
+          cursors: pages.map((p) => p.cursor),
+          at: Date.now(),
+        };
+        current.current = search;
+        remoteCache.current.set(s.toLocaleLowerCase("vi-VN"), search);
+        matches = mergeMatches(s, search.rows);
+      }
+      // Giữ nguyên vị trí các đơn đang xem, đơn mới xếp nối phía dưới.
+      const seen = new Set(results.map((o) => o.code));
+      const shown = [...results, ...matches.filter((o) => !seen.has(o.code)).slice(0, PAGE_SIZE)];
+      setResults(shown);
+      updateMore(s, shown, matches, search);
+    } catch {
+      if (seq === reqSeq.current) toast.error("Không tải thêm được đơn, vui lòng thử lại");
+    } finally {
+      if (seq === reqSeq.current) setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     const s = q.trim();
+    setLoadingMore(false);
     if (s.length < 2) {
       reqSeq.current++;
       setResults([]);
+      setHasMore(false);
+      setTotal(0);
       setOpen(false);
       setLoading(false);
       return;
@@ -127,7 +239,7 @@ export function GlobalHeaderSearch() {
     const seq = ++reqSeq.current;
     setOpen(true);
     const hit = cachedRemote(s);
-    showMerged(s, hit ?? []);
+    showMerged(s, hit ?? EMPTY_SEARCH);
     if (hit || !isApiEnabled()) {
       setLoading(false);
       return;
@@ -243,7 +355,9 @@ export function GlobalHeaderSearch() {
           <div className="sr-count lab muted num">
             {loading && results.length === 0
               ? "Đang tìm…"
-              : `${results.length} kết quả`}
+              : hasMore && total > results.length
+                ? `${results.length} / ${total} kết quả`
+                : `${results.length} kết quả`}
           </div>
           {results.length === 0 && !loading ? (
             <div className="sr-none">
@@ -264,6 +378,17 @@ export function GlobalHeaderSearch() {
               />
             ))
           )}
+          {hasMore && !loading ? (
+            <button
+              type="button"
+              className="sr-more"
+              disabled={loadingMore}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void loadMore()}
+            >
+              {loadingMore ? "Đang tải…" : "Xem thêm"}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
