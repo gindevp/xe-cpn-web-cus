@@ -452,7 +452,7 @@ function InvoiceAutoIssueTab() {
             <li>HĐ cá nhân ghi tên + SĐT người trả cước, hình thức thanh toán tiền mặt.</li>
             <li>
               Không tự xuất: đơn công nợ, đơn còn nợ cước, đơn kế toán đã tích bỏ xuất tự động, đơn
-              lần trước lỗi.
+              lỗi dữ liệu hoá đơn. Đơn lỗi ký số hoặc mất kết nối MISA được xuất bù lại lúc nửa đêm.
             </li>
             <li>Đơn thanh toán trước lúc bật không tự xuất bù — dùng nút Xuất bù.</li>
           </ul>

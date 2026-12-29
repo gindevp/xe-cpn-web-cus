@@ -873,7 +873,7 @@ export type InvoiceRow = {
   pendingReason?: string | null;
 };
 
-/** Đơn có mốc thanh toán trong [from, to] (yyyy-MM-dd, tối đa 62 ngày). */
+/** Đơn có mốc thanh toán trong [from, to] (yyyy-MM-dd, tối đa 120 ngày). */
 export function listInvoiceRows(from: string, to: string) {
   return apiRequest<InvoiceRow[]>(
     `/api/invoices?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
