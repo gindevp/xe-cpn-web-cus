@@ -43,6 +43,8 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { isApiEnabled } from "@/lib/api/client";
 import {
   fetchBusinessReport,
+  fetchBusinessDetails,
+  fetchBusinessHours,
   type BusinessReport,
   type BusinessTotals,
 } from "@/lib/api/finance-config-api";
@@ -543,7 +545,8 @@ function DashboardPage() {
   const [mainTab, setMainTab] = useState<"business" | "route">("business");
   const [report, setReport] = useState<BusinessReport | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
-  const [hourReport, setHourReport] = useState<BusinessReport | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [hourReport, setHourReport] = useState<Pick<BusinessReport, "hours"> | null>(null);
   const [hourLoading, setHourLoading] = useState(false);
   /** Cache đơn gửi khi bấm xem chi tiết khung giờ (không tải sẵn cả tháng). */
   const [hourDrillCache, setHourDrillCache] = useState<HourDrillRow[] | null>(null);
@@ -565,17 +568,35 @@ function DashboardPage() {
   );
 
   useEffect(() => {
-    if (!isApiEnabled() || !from || !to || from > to) return;
+    if (mainTab !== "business" || !isApiEnabled() || !from || !to || from > to) {
+      setReportLoading(false);
+      setDetailsLoading(false);
+      return;
+    }
     let cancelled = false;
     const officeCode = office === ALL_OFFICES ? undefined : resolveOfficeCode(office);
     setReportLoading(true);
-    fetchBusinessReport(from, to, officeCode)
+    setDetailsLoading(true);
+    fetchBusinessReport(from, to, officeCode, true)
       .then((r) => {
-        if (!cancelled) setReport(r);
+        if (cancelled) return;
+        setReport(r);
+        setReportLoading(false);
+        return fetchBusinessDetails(from, to, officeCode)
+          .then((details) => {
+            if (!cancelled) setReport((current) => current ? { ...current, ...details } : current);
+          })
+          .catch((e) => {
+            if (!cancelled) toast.error(e instanceof Error ? e.message : "Không tải được chi tiết báo cáo");
+          })
+          .finally(() => {
+            if (!cancelled) setDetailsLoading(false);
+          });
       })
       .catch((e) => {
         if (!cancelled) {
           setReport(null);
+          setDetailsLoading(false);
           toast.error(e instanceof Error ? e.message : "Không tải được báo cáo kinh doanh");
         }
       })
@@ -585,20 +606,21 @@ function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [from, to, office]);
+  }, [from, to, office, mainTab]);
 
   /** Khung giờ: báo cáo 1 ngày (nhẹ), cùng API business — không kéo cả tháng. */
   useEffect(() => {
-    if (!isApiEnabled() || !hourDate) {
+    if (mainTab !== "business" || !isApiEnabled() || !hourDate) {
       setHourReport(null);
+      setHourLoading(false);
       return;
     }
     let cancelled = false;
     const officeCode = office === ALL_OFFICES ? undefined : resolveOfficeCode(office);
     setHourLoading(true);
-    fetchBusinessReport(hourDate, hourDate, officeCode)
-      .then((r) => {
-        if (!cancelled) setHourReport(r);
+    fetchBusinessHours(hourDate, officeCode)
+      .then((hours) => {
+        if (!cancelled) setHourReport({ hours });
       })
       .catch((e) => {
         if (!cancelled) {
@@ -612,7 +634,7 @@ function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [hourDate, office]);
+  }, [hourDate, office, mainTab]);
 
   // Đổi ngày/VP khung giờ → bỏ cache danh sách chi tiết.
   useEffect(() => {
@@ -665,9 +687,8 @@ function DashboardPage() {
     const totalOrders = buckets.reduce((s, b) => s + b.count, 0);
     const hourSent = buckets.reduce((s, b) => s + b.sent, 0);
     const hourReceived = buckets.reduce((s, b) => s + b.received, 0);
-    const day0 = hourReport?.days?.[0];
-    const daySent = Number(day0?.sent ?? hourSent);
-    const dayReceived = Number(day0?.received ?? hourReceived);
+    const daySent = hourSent;
+    const dayReceived = hourReceived;
     return {
       totalOrders,
       daySent,
@@ -1184,7 +1205,7 @@ function DashboardPage() {
                 </section>
               </div>
 
-              <OfficeOrdersChart report={report} loading={reportLoading} />
+              <OfficeOrdersChart report={report} loading={reportLoading || detailsLoading} />
             </DataLoadingMask>
 
             <div style={{ flex: "1 1 100%", minWidth: 0 }}>
@@ -1193,7 +1214,7 @@ function DashboardPage() {
                 officeLabel={office}
                 from={from}
                 to={to}
-                loading={reportLoading}
+                loading={reportLoading || detailsLoading}
               />
             </div>
 

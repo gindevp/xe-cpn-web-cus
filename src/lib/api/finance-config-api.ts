@@ -1073,6 +1073,8 @@ export type BusinessHourBucket = {
   label: string;
   slot: number;
   count: number;
+  sent?: number;
+  received?: number;
   /** Mã VP gửi → số đơn. */
   perOffice: Record<string, number>;
 };
@@ -1108,10 +1110,23 @@ export type VehicleRevenueSplit = {
 };
 
 /** Báo cáo kinh doanh màn Tổng quan (KPI + số đơn theo VP, kỳ so sánh lùi 1 tháng). */
-export async function fetchBusinessReport(from: string, to: string, officeCode?: string) {
+export async function fetchBusinessReport(from: string, to: string, officeCode?: string, summaryOnly = false) {
   const q = new URLSearchParams({ from, to });
   if (officeCode) q.set("officeCode", officeCode);
+  if (summaryOnly) q.set("summaryOnly", "true");
   return apiRequest<BusinessReport>(`/api/reports/business?${q}`);
+}
+
+export async function fetchBusinessDetails(from: string, to: string, officeCode?: string) {
+  const q = new URLSearchParams({ from, to });
+  if (officeCode) q.set("officeCode", officeCode);
+  return apiRequest<Pick<BusinessReport, "days" | "vehicles">>(`/api/reports/business-details?${q}`);
+}
+
+export async function fetchBusinessHours(date: string, officeCode?: string) {
+  const q = new URLSearchParams({ date });
+  if (officeCode) q.set("officeCode", officeCode);
+  return apiRequest<BusinessHourBucket[]>(`/api/reports/business-hours?${q}`);
 }
 
 export type RouteRevenueCell = {
